@@ -6,7 +6,8 @@ public final class ButcherConfig {
     public static final ForgeConfigSpec SPEC;
     public static final ForgeConfigSpec.DoubleValue HEALTH, CLEAVER_DAMAGE, HARPOON_RANGE, SLASH_DAMAGE;
     public static final ForgeConfigSpec.IntValue HARPOON_COOLDOWN, SLASH_COOLDOWN,
-            LOW_HARPOON_COOLDOWN, LOW_HEALTH_PERCENT, MEAL_HEAL;
+            LOW_HARPOON_COOLDOWN, LOW_HEALTH_PERCENT, MEAL_HEAL,
+            PUSH_SLOW_SECONDS;
 
     static {
         ForgeConfigSpec.Builder b = new ForgeConfigSpec.Builder();
@@ -28,6 +29,8 @@ public final class ButcherConfig {
                 .defineInRange("lowHealthPercent", 30, 1, 99);
         MEAL_HEAL = b.comment("Health restored by eating a mob (20 = 10 hearts).")
                 .defineInRange("mealHeal", 20, 0, 1024);
+        PUSH_SLOW_SECONDS = b.comment("Seconds of Slowness II after his low-health shove.")
+                .defineInRange("pushSlownessSeconds", 5, 0, 600);
         SPEC = b.build();
     }
 }

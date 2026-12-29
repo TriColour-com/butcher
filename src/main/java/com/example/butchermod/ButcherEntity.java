@@ -13,6 +13,7 @@ import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.DifficultyInstance;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.*;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
@@ -41,6 +42,10 @@ public class ButcherEntity extends Monster {
     @Nullable
     private Mob meal;
     private int mealTicks;
+    /** A mob he could not reach; skipped for a while. */
+    @Nullable
+    private Mob unreachable;
+    private int forgetUnreachable;
     private static final int CHOP_IMPACT = 10, CHOP_END = 18;
 
     /** Client side: tickCount when the current animation began. */
@@ -85,10 +90,10 @@ public class ButcherEntity extends Monster {
     protected void registerGoals() {
         goalSelector.addGoal(0, new FloatGoal(this));
         goalSelector.addGoal(1, new RetreatGoal());
-        goalSelector.addGoal(2, new SlashGoal());
-        goalSelector.addGoal(3, new HarpoonGoal());
-        goalSelector.addGoal(4, new ForageGoal());
-        goalSelector.addGoal(5, new CleaverGoal());
+        goalSelector.addGoal(2, new FeedGoal());
+        goalSelector.addGoal(3, new SlashGoal());
+        goalSelector.addGoal(4, new HarpoonGoal());
+                goalSelector.addGoal(5, new CleaverGoal());
         goalSelector.addGoal(6, new WaterAvoidingRandomStrollGoal(this, 0.8));
         goalSelector.addGoal(7, new LookAtPlayerGoal(this, Player.class, 10.0F));
         goalSelector.addGoal(8, new RandomLookAroundGoal(this));
@@ -142,6 +147,8 @@ public class ButcherEntity extends Monster {
                 harpoonCooldown = Math.min(harpoonCooldown, ButcherConfig.LOW_HARPOON_COOLDOWN.get() * 20);
             }
             tickChop();
+            tickMeal();
+            if (forgetUnreachable > 0 && --forgetUnreachable == 0) unreachable = null;
             if (harpoon != null && harpoon.isRemoved()) harpoon = null;
             entityData.set(HARPOON_OUT, harpoon != null);
         }
@@ -220,9 +227,10 @@ public class ButcherEntity extends Monster {
 
     /** Animals first, then the nearest. */
     @Nullable
-    private Mob findPrey(double range) {
+    private Mob findPrey(double range, boolean needSight) {
         return level().getEntitiesOfClass(Mob.class, getBoundingBox().inflate(range),
-                        m -> edible(m) && distanceTo(m) <= range && hasLineOfSight(m))
+                        m -> edible(m) && m != unreachable && distanceTo(m) <= range
+                                && (!needSight || hasLineOfSight(m)))
                 .stream()
                 .min(Comparator.<Mob>comparingInt(m -> m instanceof Animal ? 0 : 1)
                         .thenComparingDouble(m -> distanceToSqr(m)))
@@ -234,6 +242,33 @@ public class ButcherEntity extends Monster {
         meal = mob;
         mealTicks = 0;
         entityData.set(STATE, EATING);
+    }
+
+    private void tickMeal() {
+        if (meal == null) return;
+        if (!meal.isAlive()) {
+            meal = null;
+            entityData.set(STATE, IDLE);
+            return;
+        }
+        mealTicks++;
+        Vec3 front = Vec3.directionFromRotation(0, yBodyRot);
+        meal.setPos(getX() + front.x * 1.2, getY() + 1.2, getZ() + front.z * 1.2);
+        meal.setDeltaMovement(Vec3.ZERO);
+        meal.fallDistance = 0;
+        if (mealTicks % 6 == 0) {
+            playSound(SoundEvents.GENERIC_EAT, 1.5F, 0.6F);
+            ((ServerLevel) level()).sendParticles(
+                    new ItemParticleOption(ParticleTypes.ITEM, new ItemStack(Items.BEEF)),
+                    meal.getX(), meal.getY(0.5), meal.getZ(), 10, 0.25, 0.25, 0.25, 0.08);
+        }
+        if (mealTicks >= MEAL_TICKS) {
+            meal.discard(); // swallowed whole, no drops
+            meal = null;
+            heal(ButcherConfig.MEAL_HEAL.get());
+            playSound(SoundEvents.PLAYER_BURP, 1.5F, 0.5F);
+            entityData.set(STATE, IDLE);
+        }
     }
 
     private HarpoonEntity throwHarpoon(Vec3 at, int mode, @Nullable Entity intended) {
@@ -275,6 +310,7 @@ public class ButcherEntity extends Monster {
         private static final int PUSH_TICKS = 10, FIRE_TICK = 30;
         private int ticks;
         private boolean finished;
+        private boolean ate;
         @Nullable
         private Mob prey;
         @Nullable
@@ -286,8 +322,10 @@ public class ButcherEntity extends Monster {
 
         @Override
         public boolean canUse() {
-            return isLow() && harpoonCooldown == 0 && harpoon == null
-                    && (validVictim(getTarget()) || findPrey(ButcherConfig.HARPOON_RANGE.get() - 1) != null);
+            if (!isLow() || harpoonCooldown > 0 || harpoon != null || meal != null) return false;
+            if (findPrey(ButcherConfig.HARPOON_RANGE.get() - 1, true) != null) return true;
+            LivingEntity target = getTarget();
+            return validVictim(target) && (distanceTo(target) <= 5.0F || findPrey(48, false) == null);
         }
 
         @Override
@@ -309,9 +347,9 @@ public class ButcherEntity extends Monster {
         public void start() {
             ticks = 0;
             finished = false;
+            ate = false;
             prey = null;
             escape = null;
-            meal = null;
             getNavigation().stop();
             harpoonCooldown = ButcherConfig.LOW_HARPOON_COOLDOWN.get() * 20;
             LivingEntity target = getTarget();
@@ -322,6 +360,10 @@ public class ButcherEntity extends Monster {
                 target.stopRiding();
                 target.setDeltaMovement(away.x * 1.6, 0.55, away.z * 1.6);
                 target.hurtMarked = true;
+                if (ButcherConfig.PUSH_SLOW_SECONDS.get() > 0) {
+                    target.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN,
+                            ButcherConfig.PUSH_SLOW_SECONDS.get() * 20, 1), ButcherEntity.this);
+                }
                 playSound(SoundEvents.PLAYER_ATTACK_KNOCKBACK, 1.5F, 0.6F);
             } else {
                 ticks = PUSH_TICKS - 1;
@@ -331,20 +373,25 @@ public class ButcherEntity extends Monster {
         @Override
         public void tick() {
             if (meal != null) {
-                eat();
+                ate = true;
+                return;
+            }
+            if (ate) {
+                finished = true;
                 return;
             }
             ticks++;
             if (ticks < PUSH_TICKS) return;
             if (ticks == PUSH_TICKS) {
-                prey = findPrey(ButcherConfig.HARPOON_RANGE.get() - 1);
+                prey = findPrey(ButcherConfig.HARPOON_RANGE.get() - 1, true);
                 if (prey != null && distanceTo(prey) <= 3.2F) {
                     startMeal(prey); // already in reach
                     return;
                 }
                 if (prey == null) {
                     LivingEntity target = getTarget();
-                    if (!validVictim(target)) {
+                    // food exists but is out of sight: FeedGoal walks to it instead
+                    if (!validVictim(target) || findPrey(48, false) != null) {
                         finished = true;
                         return;
                     }
@@ -376,70 +423,64 @@ public class ButcherEntity extends Monster {
                     ? REELING : THROWN);
         }
 
-        private void eat() {
-            if (!meal.isAlive()) {
-                meal = null;
-                finished = true;
-                return;
-            }
-            mealTicks++;
-            Vec3 front = Vec3.directionFromRotation(0, yBodyRot);
-            meal.setPos(getX() + front.x * 1.2, getY() + 1.2, getZ() + front.z * 1.2);
-            meal.setDeltaMovement(Vec3.ZERO);
-            meal.fallDistance = 0;
-            if (mealTicks % 6 == 0) {
-                playSound(SoundEvents.GENERIC_EAT, 1.5F, 0.6F);
-                ((ServerLevel) level()).sendParticles(
-                        new ItemParticleOption(ParticleTypes.ITEM, new ItemStack(Items.BEEF)),
-                        meal.getX(), meal.getY(0.5), meal.getZ(), 10, 0.25, 0.25, 0.25, 0.08);
-            }
-            if (mealTicks >= MEAL_TICKS) {
-                meal.discard(); // swallowed whole, no drops
-                meal = null;
-                heal(ButcherConfig.MEAL_HEAL.get());
-                playSound(SoundEvents.PLAYER_BURP, 1.5F, 0.5F);
-                finished = true;
-            }
-        }
-
         @Override
         public void stop() {
-            meal = null;
-            entityData.set(STATE, IDLE);
+            if (meal == null) entityData.set(STATE, IDLE);
         }
     }
 
-    /** Low health and no animal in harpoon range: walk toward one. */
-    private class ForageGoal extends Goal {
+    /** Low health: go to food and eat it before doing any more fighting. */
+    private class FeedGoal extends Goal {
         @Nullable
-        private Mob animal;
+        private Mob food;
+        private int ticks;
 
-        ForageGoal() {
-            setFlags(EnumSet.of(Flag.MOVE, Flag.LOOK));
+        FeedGoal() {
+            setFlags(EnumSet.of(Flag.MOVE, Flag.LOOK, Flag.JUMP));
         }
 
         @Override
         public boolean canUse() {
-            if (!isLow() || (getTarget() != null && distanceTo(getTarget()) <= 4.0F)) return false;
-            animal = level().getEntitiesOfClass(Animal.class, getBoundingBox().inflate(48),
-                            a -> edible(a))
-                    .stream().min(Comparator.comparingDouble(a -> distanceToSqr(a))).orElse(null);
-            return animal != null && distanceTo(animal) > 8.0F;
+            if (!isLow() || harpoon != null) return false;
+            food = findPrey(48, false);
+            return food != null;
         }
 
         @Override
         public boolean canContinueToUse() {
-            return isLow() && animal != null && edible(animal) && distanceTo(animal) > 8.0F
-                    && !getNavigation().isDone();
+            return meal != null || (isLow() && food != null && edible(food) && ticks < 200
+                    && distanceTo(food) <= 56);
+        }
+
+        @Override
+        public boolean requiresUpdateEveryTick() {
+            return true;
         }
 
         @Override
         public void start() {
-            getNavigation().moveTo(animal, 1.3);
+            ticks = 0;
+        }
+
+        @Override
+        public void tick() {
+            if (meal != null || food == null) return;
+            getLookControl().setLookAt(food, 30.0F, 30.0F);
+            if (distanceTo(food) <= 3.2F && hasLineOfSight(food)) {
+                getNavigation().stop();
+                startMeal(food);
+                return;
+            }
+            if (ticks++ % 10 == 0) getNavigation().moveTo(food, 1.35);
         }
 
         @Override
         public void stop() {
+            if (ticks >= 200) {
+                unreachable = food;
+                forgetUnreachable = 600;
+            }
+            food = null;
             getNavigation().stop();
         }
     }

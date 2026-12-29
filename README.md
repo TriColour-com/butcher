@@ -18,7 +18,8 @@ Switch to Survival: the Butcher ignores Creative players. He does not spawn natu
 - Harpoon: pulls you in, once per 15 s.
 - Slashing: within 3 blocks, 5 s, you are frozen in place, 4 hearts total, once per 18 s.
 - Cleaver: ordinary melee strikes.
-- Low health (30% or less): shoves you away, hooks a mob with under 10 hearts and eats it
-  (heals 10 hearts). With no mob in range he harpoons away from you. Harpoon once per 10 s.
+- Low health (30% or less): while a mob with under 10 hearts is within 48 blocks, he eats
+  before he fights (hooking it or walking to it) and heals 10 hearts per meal. If you are close
+  he shoves you away and gives you Slowness II for 5 s. With no food he harpoons away.
 
 Settings: `config/butchermod-common.toml`.
