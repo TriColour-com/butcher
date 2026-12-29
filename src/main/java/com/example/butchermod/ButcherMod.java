@@ -16,6 +16,7 @@ import net.minecraftforge.common.MinecraftForge;
 import net.minecraftforge.event.BuildCreativeModeTabContentsEvent;
 import net.minecraftforge.event.entity.EntityAttributeCreationEvent;
 import net.minecraftforge.event.entity.EntityTeleportEvent;
+import net.minecraftforge.event.entity.living.LivingKnockBackEvent;
 import net.minecraftforge.eventbus.api.IEventBus;
 import net.minecraftforge.fml.ModLoadingContext;
 import net.minecraftforge.fml.common.Mod;
@@ -67,6 +68,7 @@ public class ButcherMod {
         bus.addListener(this::attributes);
         bus.addListener(this::creativeTab);
         MinecraftForge.EVENT_BUS.addListener(this::noPearlEscape);
+        MinecraftForge.EVENT_BUS.addListener(this::noKnockback);
         MinecraftForge.EVENT_BUS.addListener(this::noChorusEscape);
         ModLoadingContext.get().registerConfig(ModConfig.Type.COMMON, ButcherConfig.SPEC);
     }
@@ -78,6 +80,12 @@ public class ButcherMod {
     private void creativeTab(BuildCreativeModeTabContentsEvent event) {
         if (event.getTabKey() == CreativeModeTabs.SPAWN_EGGS) {
             event.accept(SPAWN_EGG.get());
+        }
+    }
+
+    private void noKnockback(LivingKnockBackEvent event) {
+        if (event.getEntity().hasEffect(PINNED.get())) {
+            event.setCanceled(true);
         }
     }
 

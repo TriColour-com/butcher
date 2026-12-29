@@ -177,11 +177,26 @@ public class ButcherModel extends HierarchicalModel<ButcherEntity> {
                 leftLeg.xRot = -0.45F;
             }
             case ButcherEntity.SLASHING -> slash(Math.min(t, 100));
+            case ButcherEntity.PUSHING -> {
+                rightArm.xRot = leftArm.xRot = key(t, 0, 0, 3, 0.6F, 6, -1.6F, 10, -1.4F);
+                rightFore.xRot = leftFore.xRot = key(t, 0, -0.35F, 3, -1.6F, 6, 0, 10, 0);
+                body.xRot = key(t, 0, 0, 3, -0.2F, 6, 0.4F, 10, 0.2F);
+            }
+            case ButcherEntity.EATING -> {
+                float bite = Mth.sin(t * 1.1F);
+                body.xRot = 0.15F + bite * 0.08F;
+                rightArm.xRot = -1.5F + bite * 0.15F;
+                leftArm.xRot = -1.5F - bite * 0.15F;
+                rightArm.yRot = -0.45F;
+                leftArm.yRot = 0.45F;
+                rightFore.xRot = leftFore.xRot = -1.4F;
+            }
             default -> { }
         }
 
         head.yRot = headYaw * Mth.DEG_TO_RAD - body.yRot;
         head.xRot = headPitch * Mth.DEG_TO_RAD - body.xRot;
+        if (entity.getState() == ButcherEntity.EATING) head.xRot += 0.2F + Mth.sin(t * 1.1F) * 0.25F;
         flap.xRot = Math.min(0, Math.min(rightLeg.xRot, leftLeg.xRot)) - body.xRot;
         harpoon.visible = !entity.isHarpoonOut();
     }

@@ -11,6 +11,7 @@ import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.projectile.Projectile;
 import net.minecraft.world.entity.projectile.ProjectileUtil;
@@ -27,7 +28,11 @@ public class HarpoonEntity extends Projectile {
     private static final EntityDataAccessor<Integer> OWNER_ID =
             SynchedEntityData.defineId(HarpoonEntity.class, EntityDataSerializers.INT);
 
-    public static final int FLYING = 0, STUCK = 1, HOOKED = 2, RETURNING = 3;
+    public static final int FLYING = 0, STUCK = 1, HOOKED = 2, RETURNING = 3, ANCHORED = 4;
+    public static final int HOOK_PLAYER = 0, HOOK_PREY = 1, ESCAPE = 2;
+    private int mode = HOOK_PLAYER;
+    @Nullable
+    private Entity intended;
     private static final EntityDataAccessor<Integer> PHASE =
             SynchedEntityData.defineId(HarpoonEntity.class, EntityDataSerializers.INT);
 
@@ -60,6 +65,11 @@ public class HarpoonEntity extends Projectile {
     public static Vec3 hand(Vec3 feet, float bodyYawRad) {
         double sin = Math.sin(bodyYawRad), cos = Math.cos(bodyYawRad);
         return feet.add(cos * 0.8 - sin * 0.9, 1.85, sin * 0.8 + cos * 0.9);
+    }
+
+    public void setMode(int mode, @Nullable Entity intended) {
+        this.mode = mode;
+        this.intended = intended;
     }
 
     public int getPhase() {
@@ -100,6 +110,7 @@ public class HarpoonEntity extends Projectile {
                 if (phaseTicks > 12) setPhase(RETURNING);
             }
             case HOOKED -> pull(butcher);
+            case ANCHORED -> drag(butcher);
             default -> {
                 Vec3 back = hand(butcher.position(), butcher.yBodyRot * ((float) Math.PI / 180F))
                         .subtract(position());
@@ -115,12 +126,31 @@ public class HarpoonEntity extends Projectile {
         }
     }
 
+    /** Escape throw: the Butcher hauls himself to where the harpoon dug in. */
+    private void drag(ButcherEntity butcher) {
+        Vec3 to = position().subtract(butcher.position());
+        if (to.horizontalDistance() <= 2.0 || phaseTicks > 30) {
+            butcher.setDeltaMovement(Vec3.ZERO);
+            setPhase(RETURNING);
+            return;
+        }
+        Vec3 v = to.normalize().scale(0.85);
+        butcher.setDeltaMovement(v.x, butcher.horizontalCollision ? 0.5 : v.y + 0.12, v.z);
+        butcher.hasImpulse = true;
+        butcher.fallDistance = 0;
+    }
+
     private void pull(ButcherEntity butcher) {
         if (hooked == null || !hooked.isAlive() || hooked.isSpectator() || hooked.level() != level()) {
             setPhase(RETURNING);
             return;
         }
         Vec3 to = butcher.position().subtract(hooked.position());
+        if (mode == HOOK_PREY && to.length() <= 3.2 && hooked instanceof Mob mob) {
+            butcher.startMeal(mob);
+            discard();
+            return;
+        }
         if (to.length() <= 2.8 || phaseTicks > 60) {
             hooked.setDeltaMovement(Vec3.ZERO);
             hooked.hurtMarked = true;
@@ -137,6 +167,7 @@ public class HarpoonEntity extends Projectile {
 
     @Override
     protected boolean canHitEntity(Entity entity) {
+        if (mode == ESCAPE || (mode == HOOK_PREY && entity != intended)) return false;
         return entity instanceof LivingEntity && entity != getOwner() && super.canHitEntity(entity)
                 && !(entity instanceof Player p && p.isCreative());
     }
@@ -156,7 +187,7 @@ public class HarpoonEntity extends Projectile {
         super.onHitBlock(result);
         playSound(SoundEvents.TRIDENT_HIT_GROUND, 1.5F, 0.6F);
         setPos(result.getLocation());
-        setPhase(STUCK);
+        setPhase(mode == ESCAPE ? ANCHORED : STUCK);
     }
 
     @Override

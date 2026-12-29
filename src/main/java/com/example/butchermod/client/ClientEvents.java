@@ -1,7 +1,11 @@
 package com.example.butchermod.client;
 
 import com.example.butchermod.ButcherMod;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.Input;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.phys.Vec3;
+import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.client.event.EntityRenderersEvent;
 import net.minecraftforge.client.event.MovementInputUpdateEvent;
@@ -36,6 +40,22 @@ public final class ClientEvents {
             input.up = input.down = input.left = input.right = false;
             input.jumping = false;
             input.shiftKeyDown = false;
+        }
+
+        private static Vec3 anchor;
+
+        /** Holds the pinned player on one spot, whatever pushes them. Gravity still applies. */
+        @SubscribeEvent
+        public static void hold(TickEvent.PlayerTickEvent event) {
+            Player player = event.player;
+            if (event.phase != TickEvent.Phase.END || player != Minecraft.getInstance().player) return;
+            if (!player.hasEffect(ButcherMod.PINNED.get())) {
+                anchor = null;
+                return;
+            }
+            if (anchor == null || anchor.distanceToSqr(player.position()) > 64) anchor = player.position();
+            player.setPos(anchor.x, Math.min(player.getY(), anchor.y), anchor.z);
+            player.setDeltaMovement(0, Math.min(player.getDeltaMovement().y, 0), 0);
         }
     }
 }

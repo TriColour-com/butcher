@@ -77,7 +77,8 @@ public class HarpoonRenderer extends EntityRenderer<HarpoonEntity> {
                 pose.popPose();
 
                 // taut and shaking while it holds a victim, sagging otherwise
-                boolean taut = entity.getPhase() == HarpoonEntity.HOOKED;
+                boolean taut = entity.getPhase() == HarpoonEntity.HOOKED
+                        || entity.getPhase() == HarpoonEntity.ANCHORED;
                 double sag = taut ? Math.sin(age * 2.5) * 0.04 : Math.min(0.6, length * 0.05);
                 int links = Mth.ceil(length / 0.19);
                 Vec3 prev = start;
