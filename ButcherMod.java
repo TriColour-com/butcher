@@ -1,0 +1,103 @@
+package com.example.butchermod;
+
+import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.damagesource.DamageType;
+import net.minecraft.world.effect.MobEffect;
+import net.minecraft.world.effect.MobEffectCategory;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.MobCategory;
+import net.minecraft.world.item.CreativeModeTabs;
+import net.minecraft.world.item.Item;
+import net.minecraftforge.common.ForgeSpawnEggItem;
+import net.minecraftforge.common.MinecraftForge;
+import net.minecraftforge.event.BuildCreativeModeTabContentsEvent;
+import net.minecraftforge.event.entity.EntityAttributeCreationEvent;
+import net.minecraftforge.event.entity.EntityTeleportEvent;
+import net.minecraftforge.event.entity.living.LivingKnockBackEvent;
+import net.minecraftforge.eventbus.api.IEventBus;
+import net.minecraftforge.fml.ModLoadingContext;
+import net.minecraftforge.fml.common.Mod;
+import net.minecraftforge.fml.config.ModConfig;
+import net.minecraftforge.fml.javafmlmod.FMLJavaModLoadingContext;
+import net.minecraftforge.registries.DeferredRegister;
+import net.minecraftforge.registries.ForgeRegistries;
+import net.minecraftforge.registries.RegistryObject;
+
+@Mod(ButcherMod.MODID)
+public class ButcherMod {
+    public static final String MODID = "butchermod";
+
+    private static final DeferredRegister<EntityType<?>> ENTITIES =
+            DeferredRegister.create(ForgeRegistries.ENTITY_TYPES, MODID);
+    private static final DeferredRegister<Item> ITEMS =
+            DeferredRegister.create(ForgeRegistries.ITEMS, MODID);
+    private static final DeferredRegister<MobEffect> EFFECTS =
+            DeferredRegister.create(ForgeRegistries.MOB_EFFECTS, MODID);
+
+    public static final RegistryObject<EntityType<ButcherEntity>> BUTCHER = ENTITIES.register("butcher",
+            () -> EntityType.Builder.of(ButcherEntity::new, MobCategory.MONSTER)
+                    .sized(1.3F, 2.7F).clientTrackingRange(10).build(MODID + ":butcher"));
+
+    public static final RegistryObject<EntityType<HarpoonEntity>> HARPOON = ENTITIES.register("harpoon",
+            () -> EntityType.Builder.<HarpoonEntity>of(HarpoonEntity::new, MobCategory.MISC)
+                    .sized(0.4F, 0.4F).clientTrackingRange(8).updateInterval(1).noSave()
+                    .build(MODID + ":harpoon"));
+
+    public static final RegistryObject<Item> SPAWN_EGG = ITEMS.register("butcher_spawn_egg",
+            () -> new ForgeSpawnEggItem(BUTCHER, 0x8A5A44, 0x5C1A14, new Item.Properties()));
+
+    public static final RegistryObject<MobEffect> PINNED = EFFECTS.register("pinned", PinnedEffect::new);
+
+    public static final ResourceKey<DamageType> SLASH_DAMAGE =
+            ResourceKey.create(Registries.DAMAGE_TYPE, new ResourceLocation(MODID, "butcher_slash"));
+
+    private static class PinnedEffect extends MobEffect {
+        PinnedEffect() {
+            super(MobEffectCategory.HARMFUL, 0x5C1A14);
+        }
+    }
+
+    public ButcherMod() {
+        IEventBus bus = FMLJavaModLoadingContext.get().getModEventBus();
+        ENTITIES.register(bus);
+        ITEMS.register(bus);
+        EFFECTS.register(bus);
+        bus.addListener(this::attributes);
+        bus.addListener(this::creativeTab);
+        MinecraftForge.EVENT_BUS.addListener(this::noPearlEscape);
+        MinecraftForge.EVENT_BUS.addListener(this::noKnockback);
+        MinecraftForge.EVENT_BUS.addListener(this::noChorusEscape);
+        ModLoadingContext.get().registerConfig(ModConfig.Type.COMMON, ButcherConfig.SPEC);
+    }
+
+    private void attributes(EntityAttributeCreationEvent event) {
+        event.put(BUTCHER.get(), ButcherEntity.createAttributes().build());
+    }
+
+    private void creativeTab(BuildCreativeModeTabContentsEvent event) {
+        if (event.getTabKey() == CreativeModeTabs.SPAWN_EGGS) {
+            event.accept(SPAWN_EGG.get());
+        }
+    }
+
+    private void noKnockback(LivingKnockBackEvent event) {
+        if (event.getEntity().hasEffect(PINNED.get())) {
+            event.setCanceled(true);
+        }
+    }
+
+    private void noPearlEscape(EntityTeleportEvent.EnderPearl event) {
+        if (event.getEntity() instanceof LivingEntity living && living.hasEffect(PINNED.get())) {
+            event.setCanceled(true);
+        }
+    }
+
+    private void noChorusEscape(EntityTeleportEvent.ChorusFruit event) {
+        if (event.getEntityLiving().hasEffect(PINNED.get())) {
+            event.setCanceled(true);
+        }
+    }
+}

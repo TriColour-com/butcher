@@ -1,0 +1,7 @@
+{
+  "entity.butchermod.butcher": "Butcher",
+  "entity.butchermod.harpoon": "Harpoon",
+  "item.butchermod.butcher_spawn_egg": "Butcher Spawn Egg",
+  "effect.butchermod.pinned": "Pinned",
+  "death.attack.butcher_slash": "%1$s was carved up by %2$s"
+}
