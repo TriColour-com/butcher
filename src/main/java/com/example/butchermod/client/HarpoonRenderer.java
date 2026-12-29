@@ -32,29 +32,26 @@ public class HarpoonRenderer extends EntityRenderer<HarpoonEntity> {
         link = root.getChild("link");
     }
 
+    /** A thrown J-hook and one chain link, sharing the Butcher's texture. */
     public static LayerDefinition createLayer() {
         MeshDefinition mesh = new MeshDefinition();
         PartDefinition root = mesh.getRoot();
-        PartDefinition tip = root.addOrReplaceChild("tip", CubeListBuilder.create()
-                .texOffs(0, 43).addBox(-1F, -1F, -7F, 2F, 2F, 10F)
-                .texOffs(26, 64).addBox(-1.5F, -1.5F, -7F, 3F, 3F, 1F)
-                .texOffs(34, 64).addBox(-2.5F, -0.5F, 3F, 5F, 1F, 3F)
-                .texOffs(56, 64).addBox(-1.5F, -0.5F, 6F, 3F, 1F, 2F)
-                .texOffs(66, 64).addBox(-0.5F, -0.5F, 8F, 1F, 1F, 2F),
+        PartDefinition p_tip = root.addOrReplaceChild("tip", CubeListBuilder.create()
+                .texOffs(0, 43).addBox(-1.5F, -1.5F, -8F, 3F, 3F, 2F)
+                .texOffs(129, 18).addBox(-1F, -1F, -6F, 2F, 2F, 10F)
+                .texOffs(49, 43).addBox(-1F, -1F, 4F, 2F, 3F, 2F)
+                .texOffs(57, 43).addBox(-1F, 1F, 5F, 2F, 3F, 2F)
+                .texOffs(207, 32).addBox(-1F, 3F, 2F, 2F, 2F, 4F)
+                .texOffs(10, 43).addBox(-1F, 2F, 0F, 2F, 2F, 3F)
+                .texOffs(146, 43).addBox(-0.5F, 1F, -1F, 1F, 2F, 1.5F),
                 PartPose.offsetAndRotation(0F, 0F, 0F, 0F, 0F, 0F));
-        PartDefinition barb_a = tip.addOrReplaceChild("barb_a", CubeListBuilder.create()
-                .texOffs(82, 55).addBox(0F, -0.5F, -4F, 1F, 1F, 4F),
-                PartPose.offsetAndRotation(2F, 0F, 4F, 0F, 0.45F, 0F));
-        PartDefinition barb_b = tip.addOrReplaceChild("barb_b", CubeListBuilder.create()
-                .texOffs(92, 55).addBox(-1F, -0.5F, -4F, 1F, 1F, 4F),
-                PartPose.offsetAndRotation(-2F, 0F, 4F, 0F, -0.45F, 0F));
-        PartDefinition link = root.addOrReplaceChild("link", CubeListBuilder.create()
-                .texOffs(102, 55).addBox(-1.5F, -0.5F, 0F, 1F, 1F, 4F)
-                .texOffs(112, 55).addBox(0.5F, -0.5F, 0F, 1F, 1F, 4F)
-                .texOffs(90, 64).addBox(-0.5F, -0.5F, 0F, 1F, 1F, 1F)
-                .texOffs(94, 64).addBox(-0.5F, -0.5F, 3F, 1F, 1F, 1F),
+        PartDefinition p_link = root.addOrReplaceChild("link", CubeListBuilder.create()
+                .texOffs(20, 43).addBox(-1.5F, -0.5F, 0F, 1F, 1F, 4F)
+                .texOffs(30, 43).addBox(0.5F, -0.5F, 0F, 1F, 1F, 4F)
+                .texOffs(71, 48).addBox(-0.5F, -0.5F, 0F, 1F, 1F, 1F)
+                .texOffs(75, 48).addBox(-0.5F, -0.5F, 3F, 1F, 1F, 1F),
                 PartPose.offsetAndRotation(0F, 0F, 0F, 0F, 0F, 0F));
-        return LayerDefinition.create(mesh, 128, 128);
+        return LayerDefinition.create(mesh, 256, 128);
     }
 
     @Override

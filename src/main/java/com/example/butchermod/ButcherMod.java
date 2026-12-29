@@ -39,7 +39,7 @@ public class ButcherMod {
 
     public static final RegistryObject<EntityType<ButcherEntity>> BUTCHER = ENTITIES.register("butcher",
             () -> EntityType.Builder.of(ButcherEntity::new, MobCategory.MONSTER)
-                    .sized(1.3F, 2.7F).clientTrackingRange(10).build(MODID + ":butcher"));
+                    .sized(1.0F, 2.85F).clientTrackingRange(10).build(MODID + ":butcher"));
 
     public static final RegistryObject<EntityType<HarpoonEntity>> HARPOON = ENTITIES.register("harpoon",
             () -> EntityType.Builder.<HarpoonEntity>of(HarpoonEntity::new, MobCategory.MISC)
@@ -47,7 +47,7 @@ public class ButcherMod {
                     .build(MODID + ":harpoon"));
 
     public static final RegistryObject<Item> SPAWN_EGG = ITEMS.register("butcher_spawn_egg",
-            () -> new ForgeSpawnEggItem(BUTCHER, 0x8A5A44, 0x5C1A14, new Item.Properties()));
+            () -> new ForgeSpawnEggItem(BUTCHER, 0xC7C8A2, 0x92664A, new Item.Properties()));
 
     public static final RegistryObject<MobEffect> PINNED = EFFECTS.register("pinned", PinnedEffect::new);
 

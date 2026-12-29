@@ -11,7 +11,7 @@ public final class ButcherConfig {
 
     static {
         ForgeConfigSpec.Builder b = new ForgeConfigSpec.Builder();
-        HEALTH = b.comment("Max health (20 = 10 hearts). Applies to newly spawned Butchers.")
+        HEALTH = b.comment("Max health (40 = 20 hearts). Applies to newly spawned Butchers.")
                 .defineInRange("health", 100.0, 1.0, 1024.0);
         CLEAVER_DAMAGE = b.comment("Cleaver strike damage before armor. Applies to new Butchers.")
                 .defineInRange("cleaverDamage", 8.0, 0.0, 100.0);
@@ -28,7 +28,7 @@ public final class ButcherConfig {
         LOW_HEALTH_PERCENT = b.comment("Health percentage that counts as low.")
                 .defineInRange("lowHealthPercent", 30, 1, 99);
         MEAL_HEAL = b.comment("Health restored by eating a mob (20 = 10 hearts).")
-                .defineInRange("mealHeal", 20, 0, 1024);
+                .defineInRange("mealHealth", 40, 0, 1024);
         PUSH_SLOW_SECONDS = b.comment("Seconds of Slowness II after his low-health shove.")
                 .defineInRange("pushSlownessSeconds", 5, 0, 600);
         SPEC = b.build();

@@ -22,6 +22,7 @@ import net.minecraft.world.entity.ai.goal.target.HurtByTargetGoal;
 import net.minecraft.world.entity.ai.goal.target.NearestAttackableTargetGoal;
 import net.minecraft.world.entity.animal.Animal;
 import net.minecraft.world.entity.monster.Monster;
+import net.minecraft.world.entity.npc.AbstractVillager;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.item.Items;
@@ -221,7 +222,7 @@ public class ButcherEntity extends Monster {
 
     /** A mob he may eat: under 10 hearts, not named, not somebody's tamed pet. */
     private boolean edible(Mob m) {
-        return m != this && !(m instanceof ButcherEntity) && m.isAlive() && m.getHealth() < 20.0F
+        return m != this && !(m instanceof ButcherEntity) && !(m instanceof AbstractVillager) && m.isAlive() && m.getHealth() < 20.0F
                 && !m.hasCustomName() && !(m instanceof TamableAnimal pet && pet.isTame());
     }
 
@@ -244,11 +245,20 @@ public class ButcherEntity extends Monster {
         entityData.set(STATE, EATING);
     }
 
+    private void finishMeal() {
+        if (meal.isAlive()) meal.discard(); // swallowed whole, no drops
+        meal = null;
+        heal(ButcherConfig.MEAL_HEAL.get());
+        ((ServerLevel) level()).sendParticles(ParticleTypes.HEART,
+                getX(), getY() + 2.8, getZ(), 8, 0.6, 0.3, 0.6, 0.0);
+        playSound(SoundEvents.PLAYER_BURP, 1.5F, 0.5F);
+        entityData.set(STATE, IDLE);
+    }
+
     private void tickMeal() {
-        if (meal == null) return;
+        if (meal == null || !isAlive()) return;
         if (!meal.isAlive()) {
-            meal = null;
-            entityData.set(STATE, IDLE);
+            finishMeal();
             return;
         }
         mealTicks++;
@@ -262,13 +272,7 @@ public class ButcherEntity extends Monster {
                     new ItemParticleOption(ParticleTypes.ITEM, new ItemStack(Items.BEEF)),
                     meal.getX(), meal.getY(0.5), meal.getZ(), 10, 0.25, 0.25, 0.25, 0.08);
         }
-        if (mealTicks >= MEAL_TICKS) {
-            meal.discard(); // swallowed whole, no drops
-            meal = null;
-            heal(ButcherConfig.MEAL_HEAL.get());
-            playSound(SoundEvents.PLAYER_BURP, 1.5F, 0.5F);
-            entityData.set(STATE, IDLE);
-        }
+        if (mealTicks >= MEAL_TICKS) finishMeal();
     }
 
     private HarpoonEntity throwHarpoon(Vec3 at, int mode, @Nullable Entity intended) {

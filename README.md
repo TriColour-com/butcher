@@ -14,12 +14,19 @@ The jar appears in `build/libs/`.
 Use the Butcher Spawn Egg (Spawn Eggs tab) or `/summon butchermod:butcher`.
 Switch to Survival: the Butcher ignores Creative players. He does not spawn naturally.
 
+## Testing the healing
+`/damage @e[type=butchermod:butcher,limit=1] 75` puts him at low health near some animals.
+`/data get entity @e[type=butchermod:butcher,limit=1] Health` shows his health (max 100).
+
+## Look (1.6)
+Stitched ogre with glowing eyes, tusks, a leather apron, a chain hook in his right hand and a cleaver in his left.
+
 ## Abilities
 - Harpoon: pulls you in, once per 15 s.
 - Slashing: within 3 blocks, 5 s, you are frozen in place, 4 hearts total, once per 18 s.
 - Cleaver: ordinary melee strikes.
 - Low health (30% or less): while a mob with under 10 hearts is within 48 blocks, he eats
-  before he fights (hooking it or walking to it) and heals 10 hearts per meal. If you are close
+  before he fights (hooking it or walking to it) and heals 20 hearts per meal (villagers are never eaten). If you are close
   he shoves you away and gives you Slowness II for 5 s. With no food he harpoons away.
 
 Settings: `config/butchermod-common.toml`.

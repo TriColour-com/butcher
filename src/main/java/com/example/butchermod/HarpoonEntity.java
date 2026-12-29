@@ -61,10 +61,10 @@ public class HarpoonEntity extends Projectile {
         return entityData.get(OWNER_ID);
     }
 
-    /** The mouth of the harpoon arm, shared by the throw, the return and the chain renderer. */
+    /** The hook (right) hand, shared by the throw, the return and the chain renderer. */
     public static Vec3 hand(Vec3 feet, float bodyYawRad) {
         double sin = Math.sin(bodyYawRad), cos = Math.cos(bodyYawRad);
-        return feet.add(cos * 0.8 - sin * 0.9, 1.85, sin * 0.8 + cos * 0.9);
+        return feet.add(-cos * 0.85 - sin * 1.1, 1.85, -sin * 0.85 + cos * 1.1);
     }
 
     public void setMode(int mode, @Nullable Entity intended) {
