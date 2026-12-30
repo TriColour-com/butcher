@@ -3,5 +3,9 @@
   "entity.butchermod.harpoon": "Harpoon",
   "item.butchermod.butcher_spawn_egg": "Butcher Spawn Egg",
   "effect.butchermod.pinned": "Pinned",
-  "death.attack.butcher_slash": "%1$s was carved up by %2$s"
+  "death.attack.butcher_slash": "%1$s was carved up by %2$s",
+  "entity.butchermod.penang": "Penang",
+  "entity.butchermod.small_penang": "Small Penang",
+  "item.butchermod.penang_spawn_egg": "Penang Spawn Egg",
+  "item.butchermod.small_penang": "Small Penang"
 }

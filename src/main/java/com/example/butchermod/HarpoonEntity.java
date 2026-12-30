@@ -112,7 +112,7 @@ public class HarpoonEntity extends Projectile {
             case HOOKED -> pull(butcher);
             case ANCHORED -> drag(butcher);
             default -> {
-                Vec3 back = hand(butcher.position(), butcher.yBodyRot * ((float) Math.PI / 180F))
+                Vec3 back = butcher.handPosition(butcher.position(), butcher.yBodyRot * ((float) Math.PI / 180F))
                         .subtract(position());
                 if (back.length() < 2.0) {
                     butcher.playSound(SoundEvents.CHAIN_PLACE, 1.0F, 1.2F);

@@ -46,6 +46,21 @@ public class ButcherMod {
                     .sized(0.4F, 0.4F).clientTrackingRange(8).updateInterval(1).noSave()
                     .build(MODID + ":harpoon"));
 
+    public static final RegistryObject<EntityType<PenangEntity>> PENANG = ENTITIES.register("penang",
+            () -> EntityType.Builder.<PenangEntity>of(PenangEntity::new, MobCategory.MONSTER)
+                    .sized(1.25F, 2.8F).clientTrackingRange(10).build(MODID + ":penang"));
+
+    public static final RegistryObject<EntityType<SmallPenangEntity>> SMALL_PENANG =
+            ENTITIES.register("small_penang",
+                    () -> EntityType.Builder.<SmallPenangEntity>of(SmallPenangEntity::new, MobCategory.MISC)
+                            .sized(0.68F, 1.05F).clientTrackingRange(8).build(MODID + ":small_penang"));
+
+    public static final RegistryObject<Item> PENANG_EGG = ITEMS.register("penang_spawn_egg",
+            () -> new ForgeSpawnEggItem(PENANG, 0xF5B423, 0xEA848C, new Item.Properties()));
+
+    public static final RegistryObject<Item> SMALL_PENANG_ITEM = ITEMS.register("small_penang",
+            () -> new SmallPenangItem(new Item.Properties().durability(3)));
+
     public static final RegistryObject<Item> SPAWN_EGG = ITEMS.register("butcher_spawn_egg",
             () -> new ForgeSpawnEggItem(BUTCHER, 0xC7C8A2, 0x92664A, new Item.Properties()));
 
@@ -75,11 +90,15 @@ public class ButcherMod {
 
     private void attributes(EntityAttributeCreationEvent event) {
         event.put(BUTCHER.get(), ButcherEntity.createAttributes().build());
+        event.put(PENANG.get(), ButcherEntity.createAttributes().build());
+        event.put(SMALL_PENANG.get(), SmallPenangEntity.createAttributes().build());
     }
 
     private void creativeTab(BuildCreativeModeTabContentsEvent event) {
         if (event.getTabKey() == CreativeModeTabs.SPAWN_EGGS) {
             event.accept(SPAWN_EGG.get());
+            event.accept(PENANG_EGG.get());
+            event.accept(SMALL_PENANG_ITEM.get());
         }
     }
 

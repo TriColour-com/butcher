@@ -4,9 +4,9 @@ license="MIT"
 
 [[mods]]
 modId="butchermod"
-version="1.6.0"
+version="1.8.0"
 displayName="The Butcher"
-description="A hulking butcher with a harpoon arm and a cleaver."
+description="The Butcher and the animated pencil Penang with smaller defenders."
 
 [[dependencies.butchermod]]
 modId="forge"

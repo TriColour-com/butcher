@@ -30,3 +30,17 @@ Stitched ogre with glowing eyes, tusks, a leather apron, a chain hook in his rig
   he shoves you away and gives you Slowness II for 5 s. With no food he harpoons away.
 
 Settings: `config/butchermod-common.toml`.
+
+## Penang (1.8)
+The Penang and its Small Penang defenders now use the supplied Blockbench pencil mesh. The main
+pencil has articulated arms and legs, a swaying body, nine face expressions, and a rubber eraser
+that appears during its harpoon pull and sways with the model. Wood and slime sounds are used for
+its footsteps, attacks, damage, and other reactions.
+
+Use the Penang Spawn Egg or `/summon butchermod:penang`. It drops a Small Penang when it dies.
+Right-click the top of a block with a Small Penang (3 uses) to plant a miniature defender. It never
+moves and hits hostile mobs within 3.5 blocks (4 damage, once a second).
+
+Editable model sources are in `model_source/`. To regenerate the runtime mesh and nine face
+textures after editing the Blockbench model or expression sheet, run
+`python tools/generate_pencil_assets.py` (requires Pillow).

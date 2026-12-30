@@ -3,7 +3,7 @@ plugins {
 }
 
 group = 'com.example.butchermod'
-version = '1.6.0'
+version = '1.8.0'
 base { archivesName = 'butcher-forge-1.20.1' }
 java.toolchain.languageVersion = JavaLanguageVersion.of(17)
 

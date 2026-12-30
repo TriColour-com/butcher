@@ -16,20 +16,71 @@ import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
-import net.minecraft.world.entity.LivingEntity;
+import com.example.butchermod.ButcherEntity;
+import com.example.butchermod.PenangEntity;
 import net.minecraft.world.phys.Vec3;
 
 public class HarpoonRenderer extends EntityRenderer<HarpoonEntity> {
     public static final ModelLayerLocation LAYER =
             new ModelLayerLocation(new ResourceLocation(ButcherMod.MODID, "harpoon"), "main");
 
-    private final ModelPart tip, link;
+    public static final ModelLayerLocation BAND_LAYER =
+            new ModelLayerLocation(new ResourceLocation(ButcherMod.MODID, "rubber_band"), "main");
+    private static final ResourceLocation PENANG_BAND_TEXTURE =
+            new ResourceLocation(ButcherMod.MODID, "textures/entity/penang_band.png");
+
+    private final ModelPart tip, link, loop, strand;
 
     public HarpoonRenderer(EntityRendererProvider.Context context) {
         super(context);
         ModelPart root = context.bakeLayer(LAYER);
         tip = root.getChild("tip");
         link = root.getChild("link");
+        ModelPart band = context.bakeLayer(BAND_LAYER);
+        loop = band.getChild("loop");
+        strand = band.getChild("strand");
+    }
+
+    public static LayerDefinition createBandLayer() {
+        MeshDefinition mesh = new MeshDefinition();
+        PartDefinition root = mesh.getRoot();
+        PartDefinition loop = root.addOrReplaceChild("loop", CubeListBuilder.create()
+                .texOffs(26, 59).addBox(-2F, -0.5F, -4F, 4F, 1F, 1F)
+                .texOffs(36, 59).addBox(-2F, -0.5F, 3F, 4F, 1F, 1F)
+                .texOffs(72, 52).addBox(-4F, -0.5F, -2F, 1F, 1F, 4F)
+                .texOffs(82, 52).addBox(3F, -0.5F, -2F, 1F, 1F, 4F)
+                .texOffs(46, 59).addBox(-3F, -0.5F, -3F, 1F, 1F, 1F)
+                .texOffs(50, 59).addBox(2F, -0.5F, -3F, 1F, 1F, 1F)
+                .texOffs(54, 59).addBox(-3F, -0.5F, 2F, 1F, 1F, 1F)
+                .texOffs(58, 59).addBox(2F, -0.5F, 2F, 1F, 1F, 1F),
+                PartPose.offsetAndRotation(0F, 0F, 0F, 0F, 0F, 0F));
+        PartDefinition strand = root.addOrReplaceChild("strand", CubeListBuilder.create()
+                .texOffs(92, 52).addBox(-0.5F, -0.5F, 0F, 1F, 1F, 4F),
+                PartPose.offsetAndRotation(0F, 0F, 0F, 0F, 0F, 0F));
+        return LayerDefinition.create(mesh, 128, 128);
+    }
+
+    /** Penang's rubber band: two stretched strands and a loop that widens around a catch. */
+    private void renderBand(HarpoonEntity entity, PoseStack pose, MultiBufferSource buffers, int light,
+                            Vec3 start, double length) {
+        VertexConsumer vc = buffers.getBuffer(RenderType.entityCutoutNoCull(PENANG_BAND_TEXTURE));
+        Vec3 out = start.scale(-1.0 / length);
+        float thick = (float) Mth.clamp(1.3 - length * 0.04, 0.5, 1.2); // thins as it stretches
+        for (double side : new double[]{-0.09, 0.09}) {
+            pose.pushPose();
+            pose.translate(start.x, start.y, start.z);
+            orient(pose, out);
+            pose.translate(side, 0, 0);
+            pose.scale(thick, thick, (float) (length * 4));
+            strand.render(pose, vc, light, OverlayTexture.NO_OVERLAY);
+            pose.popPose();
+        }
+        pose.pushPose();
+        orient(pose, out);
+        float size = entity.getPhase() == HarpoonEntity.HOOKED ? 2.0F : 1.0F;
+        pose.scale(size, size, size);
+        loop.render(pose, vc, light, OverlayTexture.NO_OVERLAY);
+        pose.popPose();
     }
 
     /** A thrown J-hook and one chain link, sharing the Butcher's texture. */
@@ -57,12 +108,14 @@ public class HarpoonRenderer extends EntityRenderer<HarpoonEntity> {
     @Override
     public void render(HarpoonEntity entity, float yaw, float partialTick, PoseStack pose,
                        MultiBufferSource buffers, int light) {
-        if (entity.level().getEntity(entity.getOwnerId()) instanceof LivingEntity owner) {
+        if (entity.level().getEntity(entity.getOwnerId()) instanceof ButcherEntity owner) {
             float body = Mth.lerp(partialTick, owner.yBodyRotO, owner.yBodyRot) * Mth.DEG_TO_RAD;
-            Vec3 start = HarpoonEntity.hand(owner.getPosition(partialTick), body)
+            Vec3 start = owner.handPosition(owner.getPosition(partialTick), body)
                     .subtract(entity.getPosition(partialTick));
             double length = start.length();
-            if (length > 0.05) {
+            if (length > 0.05 && owner instanceof PenangEntity) {
+                renderBand(entity, pose, buffers, light, start, length);
+            } else if (length > 0.05) {
                 VertexConsumer vc = buffers.getBuffer(RenderType.entityCutoutNoCull(ButcherRenderer.TEXTURE));
                 Vec3 out = start.scale(-1.0 / length);
                 float age = entity.tickCount + partialTick;

@@ -19,12 +19,15 @@ public final class ClientEvents {
         public static void renderers(EntityRenderersEvent.RegisterRenderers event) {
             event.registerEntityRenderer(ButcherMod.BUTCHER.get(), ButcherRenderer::new);
             event.registerEntityRenderer(ButcherMod.HARPOON.get(), HarpoonRenderer::new);
+            event.registerEntityRenderer(ButcherMod.PENANG.get(), PenangRenderer::new);
+            event.registerEntityRenderer(ButcherMod.SMALL_PENANG.get(), SmallPenangRenderer::new);
         }
 
         @SubscribeEvent
         public static void layers(EntityRenderersEvent.RegisterLayerDefinitions event) {
             event.registerLayerDefinition(ButcherModel.LAYER, ButcherModel::createLayer);
             event.registerLayerDefinition(HarpoonRenderer.LAYER, HarpoonRenderer::createLayer);
+            event.registerLayerDefinition(HarpoonRenderer.BAND_LAYER, HarpoonRenderer::createBandLayer);
         }
     }
 

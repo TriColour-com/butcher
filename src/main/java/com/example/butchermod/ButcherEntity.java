@@ -120,7 +120,7 @@ public class ButcherEntity extends Monster {
         chopTicks++;
         LivingEntity target = getTarget();
         if (chopTicks == CHOP_IMPACT) {
-            playSound(SoundEvents.PLAYER_ATTACK_SWEEP, 1.0F, 0.7F);
+            playSound(getActionImpactSound(), 1.0F, 0.7F);
             if (target != null && target.isAlive() && distanceTo(target) <= 3.2F && hasLineOfSight(target)) {
                 doHurtTarget(target);
                 ((ServerLevel) level()).sendParticles(ParticleTypes.SWEEP_ATTACK,
@@ -173,6 +173,18 @@ public class ButcherEntity extends Monster {
         return e instanceof Player p && p.isAlive() && !p.isCreative() && !p.isSpectator();
     }
 
+    protected SoundEvent getHarpoonLaunchSound() {
+        return SoundEvents.TRIDENT_THROW;
+    }
+
+    protected SoundEvent getActionImpactSound() {
+        return SoundEvents.PLAYER_ATTACK_SWEEP;
+    }
+
+    protected SoundEvent getPushImpactSound() {
+        return SoundEvents.PLAYER_ATTACK_KNOCKBACK;
+    }
+
     @Override
     protected SoundEvent getAmbientSound() {
         return SoundEvents.PIGLIN_BRUTE_AMBIENT;
@@ -204,6 +216,11 @@ public class ButcherEntity extends Monster {
         }
     }
 
+    /** Where the thrown hook or band starts and returns to. */
+    public Vec3 handPosition(Vec3 feet, float yaw) {
+        return HarpoonEntity.hand(feet, yaw);
+    }
+
     private boolean isLow() {
         return getHealth() <= getMaxHealth() * ButcherConfig.LOW_HEALTH_PERCENT.get() / 100.0F;
     }
@@ -222,7 +239,7 @@ public class ButcherEntity extends Monster {
 
     /** A mob he may eat: under 10 hearts, not named, not somebody's tamed pet. */
     private boolean edible(Mob m) {
-        return m != this && !(m instanceof ButcherEntity) && !(m instanceof AbstractVillager) && m.isAlive() && m.getHealth() < 20.0F
+        return m != this && !(m instanceof ButcherEntity) && !(m instanceof SmallPenangEntity) && !(m instanceof AbstractVillager) && m.isAlive() && m.getHealth() < 20.0F
                 && !m.hasCustomName() && !(m instanceof TamableAnimal pet && pet.isTame());
     }
 
@@ -279,14 +296,14 @@ public class ButcherEntity extends Monster {
         HarpoonEntity h = new HarpoonEntity(ButcherMod.HARPOON.get(), level());
         h.setOwner(this);
         h.setMode(mode, intended);
-        h.setPos(HarpoonEntity.hand(position(), yBodyRot * ((float) Math.PI / 180F)));
+        h.setPos(handPosition(position(), yBodyRot * ((float) Math.PI / 180F)));
         Vec3 aim = at.subtract(h.position());
         h.shoot(aim.x, aim.y, aim.z, 1.6F, 0.0F);
         level().addFreshEntity(h);
         harpoon = h;
         entityData.set(HARPOON_OUT, true);
         entityData.set(STATE, THROWN);
-        playSound(SoundEvents.TRIDENT_THROW, 1.5F, 0.7F);
+        playSound(getHarpoonLaunchSound(), 1.5F, 0.7F);
         return h;
     }
 
@@ -368,7 +385,7 @@ public class ButcherEntity extends Monster {
                     target.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN,
                             ButcherConfig.PUSH_SLOW_SECONDS.get() * 20, 1), ButcherEntity.this);
                 }
-                playSound(SoundEvents.PLAYER_ATTACK_KNOCKBACK, 1.5F, 0.6F);
+                playSound(getPushImpactSound(), 1.5F, 0.6F);
             } else {
                 ticks = PUSH_TICKS - 1;
             }
@@ -542,14 +559,14 @@ public class ButcherEntity extends Monster {
             if (++ticks == WINDUP && target != null) {
                 HarpoonEntity h = new HarpoonEntity(ButcherMod.HARPOON.get(), level());
                 h.setOwner(ButcherEntity.this);
-                h.setPos(HarpoonEntity.hand(position(), yBodyRot * ((float) Math.PI / 180F)));
+                h.setPos(handPosition(position(), yBodyRot * ((float) Math.PI / 180F)));
                 Vec3 aim = target.getBoundingBox().getCenter().subtract(h.position());
                 h.shoot(aim.x, aim.y, aim.z, 1.6F, 0.5F);
                 level().addFreshEntity(h);
                 harpoon = h;
                 harpoonCooldown = ButcherConfig.HARPOON_COOLDOWN.get() * 20;
                 entityData.set(HARPOON_OUT, true);
-                playSound(SoundEvents.TRIDENT_THROW, 1.5F, 0.7F);
+                playSound(getHarpoonLaunchSound(), 1.5F, 0.7F);
                 entityData.set(STATE, THROWN);
             }
             if (harpoon != null && harpoon.getPhase() == HarpoonEntity.HOOKED && getState() != REELING) {
@@ -621,7 +638,7 @@ public class ButcherEntity extends Monster {
             ticks++;
             if (ticks % 5 == 0) pin();
             if (ticks % (DURATION / HITS) == 0) {
-                playSound(SoundEvents.PLAYER_ATTACK_SWEEP, 1.0F, 0.6F);
+                playSound(getActionImpactSound(), 1.0F, 0.6F);
                 ((ServerLevel) level()).sendParticles(ParticleTypes.SWEEP_ATTACK,
                         victim.getX(), victim.getY(0.6), victim.getZ(), 2, 0.3, 0.2, 0.3, 0.0);
                 ((ServerLevel) level()).sendParticles(ParticleTypes.DAMAGE_INDICATOR,
