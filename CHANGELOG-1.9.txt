@@ -1,0 +1,22 @@
+Butcher Forge 1.20.1 - Pencil update 1.9
+
+Large Penang
+- Corrected model front/back orientation so its face and arms face forward.
+- Corrected the right-hand anchor used by the rubber-band harpoon.
+- Kept the eraser cap visible on top all the time; it continues to sway with the body.
+
+Small Penang defenders
+- Replaced planted mini-mob behavior with flying player companions.
+- Right-click the Small Penang item to summon up to three orbiting defenders.
+- Defenders hover and spin around their owner, with no legs, eraser cap or red loop.
+- Defenders throw visible white chalk projectiles at nearby hostile mobs.
+- While any owned defender is alive, damage aimed at its owner is redirected to a defender.
+- The defender with the lowest current health receives each redirected hit. When no defenders remain, normal player damage resumes.
+
+Build
+- Minecraft Forge 1.20.1; Java 17; Gradle 8.8.
+- This archive contains source changes. A Forge/Gradle compile and in-game test have not been run in this environment because Gradle and the Forge dependency cache are unavailable and external DNS/network access is blocked.
+
+
+## 1.9.1 build fix
+- Made SmallPenangEntity NBT save/load overrides public, matching the visibility declared by Minecraft Forge 1.20.1 Mob.

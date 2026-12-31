@@ -207,7 +207,7 @@ public class SmallPenangEntity extends PathfinderMob {
     }
 
     @Override
-    protected void addAdditionalSaveData(CompoundTag tag) {
+    public void addAdditionalSaveData(CompoundTag tag) {
         super.addAdditionalSaveData(tag);
         if (ownerUUID != null) tag.putUUID("DefenderOwner", ownerUUID);
         tag.putInt("OrbitSlot", entityData.get(ORBIT_SLOT));
@@ -215,7 +215,7 @@ public class SmallPenangEntity extends PathfinderMob {
     }
 
     @Override
-    protected void readAdditionalSaveData(CompoundTag tag) {
+    public void readAdditionalSaveData(CompoundTag tag) {
         super.readAdditionalSaveData(tag);
         if (tag.hasUUID("DefenderOwner")) ownerUUID = tag.getUUID("DefenderOwner");
         entityData.set(ORBIT_SLOT, Math.floorMod(tag.getInt("OrbitSlot"), MAX_COMPANIONS));

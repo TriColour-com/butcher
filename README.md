@@ -30,7 +30,7 @@ Stitched ogre with glowing eyes, tusks, a leather apron, a chain hook in his rig
 
 Settings: `config/butchermod-common.toml`.
 
-## Penang (1.9)
+## Penang (1.9.1)
 The large Penang now faces and walks in the correct direction. Its face and hands are on the front of the shaft, and the eraser cap stays visible on top and sways during movement and pulling.
 
 Small Penang defenders are now flying companions instead of planted miniatures. Right-click with the Small Penang item to summon up to three companions. They circle the player, bob and spin in the air, have no legs or eraser, and throw white chalk projectiles at nearby hostile mobs. While at least one owned defender is alive, incoming damage to the player is intercepted by a defender; the defender takes the hit instead. When all defenders are gone, the player takes damage normally again.
