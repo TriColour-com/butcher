@@ -57,14 +57,24 @@ def walk(group, parent_name=None, parent_origin=(0.0, 0.0, 0.0)):
         pivot = [0.0, 0.0, 0.0]
     else:
         this_parent = parent_name
-        # Blockbench: +Y up, +Z is opposite the model renderer's local depth axis.
+        # Blockbench's front face is already on local -Z, matching the
+        # standard Minecraft entity-model forward side. Preserve X/Z so
+        # right and left limbs do not get mirrored. Only invert Y because
+        # model-part coordinates increase downward.
         pivot = [
             origin[0] - parent_origin[0],
             parent_origin[1] - origin[1],
-            -(origin[2] - parent_origin[2]),
+            origin[2] - parent_origin[2],
         ]
 
-    node = {"name": name, "parent": this_parent, "pivot": pivot, "meshes": []}
+    rotation = group.get("rotation", [0.0, 0.0, 0.0])
+    node = {
+        "name": name,
+        "parent": this_parent,
+        "pivot": pivot,
+        "rotation": [float(value) for value in rotation],
+        "meshes": [],
+    }
     node_specs.append(node)
 
     for child in group.get("children", []):
@@ -79,7 +89,7 @@ def walk(group, parent_name=None, parent_origin=(0.0, 0.0, 0.0)):
                 for vertex_key in face["vertices"]:
                     x, y, z = vertices[vertex_key]
                     u, v = face["uv"][vertex_key]
-                    corners.append([x, -y, -z, u, v])
+                    corners.append([x, -y, z, u, v])
                 if len(corners) >= 3:
                     faces.append(corners)
             node["meshes"].append({"name": element["name"], "faces": faces})

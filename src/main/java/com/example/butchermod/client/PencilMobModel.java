@@ -52,7 +52,10 @@ public abstract class PencilMobModel<T extends Mob> extends EntityModel<T> {
             if (parent == null) {
                 throw new IllegalStateException("Unknown parent bone '" + node.parent + "' for '" + node.name + "'");
             }
-            Bone bone = new Bone(node.name, node.pivot[0], node.pivot[1], node.pivot[2]);
+            Bone bone = new Bone(node.name, node.pivot[0], node.pivot[1], node.pivot[2],
+                    (float) Math.toRadians(node.rotation[0]),
+                    (float) Math.toRadians(node.rotation[1]),
+                    (float) Math.toRadians(node.rotation[2]));
             bone.meshes.addAll(node.meshes);
             parent.children.add(bone);
             bones.put(node.name, bone);
@@ -84,118 +87,243 @@ public abstract class PencilMobModel<T extends Mob> extends EntityModel<T> {
                           float ageInTicks, float netHeadYaw, float headPitch) {
         reset(root);
 
-        float walk = Mth.cos(limbSwing * 0.72F) * limbSwingAmount;
-        float oppositeWalk = -walk;
-        float breathing = Mth.sin(ageInTicks * 0.08F);
-
-        // The shaft rolls gently from side to side while the articulated limbs counter-swing.
-        body.zRot = walk * 0.075F + breathing * 0.018F;
-        body.xRot = Mth.abs(walk) * 0.025F;
-        body.yRot = Mth.sin(ageInTicks * 0.045F) * 0.018F;
-        rightLeg.xRot = walk * 0.48F;
-        leftLeg.xRot = oppositeWalk * 0.48F;
-        rightShin.xRot = Math.max(0, -walk) * 0.28F;
-        leftShin.xRot = Math.max(0, walk) * 0.28F;
-        rightFoot.xRot = -Math.max(0, walk) * 0.16F;
-        leftFoot.xRot = -Math.max(0, -walk) * 0.16F;
-        rightArm.xRot = -walk * 0.25F;
-        leftArm.xRot = walk * 0.25F;
-        rightForearm.xRot = -0.08F + Math.max(0, walk) * 0.16F;
-        leftForearm.xRot = -0.08F + Math.max(0, -walk) * 0.16F;
-
-        // The cap inherits the shaft sway and has a little independent rubbery wobble.
-        eraserCap.zRot = Mth.sin(ageInTicks * 0.22F) * 0.075F - walk * 0.10F;
-        eraserCap.xRot = Mth.sin(ageInTicks * 0.17F) * 0.035F;
-        redLoop.zRot = Mth.sin(ageInTicks * 0.34F) * 0.11F + walk * 0.06F;
+        float walk = Mth.clamp(limbSwingAmount, 0.0F, 1.0F);
+        float gait = limbSwing * 0.6662F;
+        float stride = Mth.cos(gait) * walk;
+        float breathing = Mth.sin(ageInTicks * 0.055F);
 
         if (entity instanceof PenangEntity pencil) {
-            applyPencilAction(pencil, ageInTicks);
-            // The large pencil always wears its eraser on top; it wobbles more while pulling.
+            // Restrained biped gait: the hips alternate, knees only flex on the
+            // recovering leg, and the arms counter-swing. The body stays upright.
+            root.y = -Mth.abs(Mth.sin(gait * 2.0F)) * 0.12F * walk
+                    + breathing * 0.025F;
+            body.xRot = -0.018F * walk + breathing * 0.003F;
+            body.zRot = Mth.sin(gait * 2.0F) * 0.014F * walk
+                    + breathing * 0.005F;
+            body.yRot = Mth.sin(gait) * 0.009F * walk;
+
+            rightLeg.xRot = stride * 0.48F;
+            leftLeg.xRot = -stride * 0.48F;
+            rightShin.xRot = Mth.clamp(-stride, 0.0F, 1.0F) * 0.28F;
+            leftShin.xRot = Mth.clamp(stride, 0.0F, 1.0F) * 0.28F;
+            rightFoot.xRot = -(rightLeg.xRot + rightShin.xRot) * 0.62F;
+            leftFoot.xRot = -(leftLeg.xRot + leftShin.xRot) * 0.62F;
+
+            rightArm.xRot = -stride * 0.22F;
+            leftArm.xRot = stride * 0.22F;
+            rightArm.zRot = -0.018F + Mth.sin(gait) * 0.012F * walk;
+            leftArm.zRot = 0.018F - Mth.sin(gait) * 0.012F * walk;
+            rightForearm.xRot = -0.07F + Mth.clamp(stride, 0.0F, 1.0F) * 0.10F;
+            leftForearm.xRot = -0.07F + Mth.clamp(-stride, 0.0F, 1.0F) * 0.10F;
+
+            // The cap and elastic band inherit the same subtle shaft motion.
+            eraserCap.zRot = body.zRot * 0.60F + Mth.sin(ageInTicks * 0.075F) * 0.008F;
+            eraserCap.xRot = body.xRot * 0.45F;
+            redLoop.zRot = rightArm.zRot + rightForearm.xRot * 0.16F;
             eraserCap.visible = true;
             redLoop.visible = true;
-        } else {
-            // Small defenders hover and spin. They have no legs, eraser or red pull-loop.
+
+            applyPencilAction(pencil, ageInTicks);
+        } else if (entity instanceof com.example.butchermod.SmallPenangEntity defender) {
+            // Flying defenders do not walk. Their flight has a gentle bob and
+            // slight banking; the entity's yaw already follows its orbit/target.
             eraserCap.visible = false;
             redLoop.visible = false;
             rightLeg.visible = false;
             leftLeg.visible = false;
-            float hover = Mth.sin(ageInTicks * 0.18F) * 0.045F;
-            body.yRot = ageInTicks * 0.20F;
-            body.zRot = hover;
-            rightArm.zRot = Mth.sin(ageInTicks * 0.30F) * 0.10F;
-            leftArm.zRot = -Mth.sin(ageInTicks * 0.30F) * 0.10F;
-            rightArm.xRot = -0.22F + Mth.sin(ageInTicks * 0.24F) * 0.12F;
-            leftArm.xRot = -0.22F - Mth.sin(ageInTicks * 0.24F) * 0.12F;
-            if (entity.getTarget() != null) {
-                rightArm.xRot = -0.85F;
-                leftArm.xRot = -0.85F;
-            }
-            if (attackTime > 0.0F) {
-                float throwSwing = Mth.sin(attackTime * Mth.PI);
-                // The Blockbench chalk prop is attached to the defender's left hand.
-                leftArm.xRot = -0.70F - throwSwing * 0.95F;
-                leftForearm.xRot = -0.20F - throwSwing * 0.80F;
-                body.zRot += throwSwing * 0.08F;
+            rightShin.visible = false;
+            leftShin.visible = false;
+            rightFoot.visible = false;
+            leftFoot.visible = false;
+
+            root.y = Mth.sin(ageInTicks * 0.10F) * 0.08F;
+            body.xRot = Mth.sin(ageInTicks * 0.045F) * 0.018F;
+            body.yRot = Mth.sin(ageInTicks * 0.035F) * 0.045F;
+            body.zRot = Mth.sin(ageInTicks * 0.11F) * 0.022F;
+            rightArm.xRot = -0.16F + Mth.sin(ageInTicks * 0.10F) * 0.035F;
+            leftArm.xRot = -0.16F - Mth.sin(ageInTicks * 0.10F) * 0.035F;
+            rightArm.zRot = -0.025F;
+            leftArm.zRot = 0.025F;
+            rightForearm.xRot = -0.08F;
+            leftForearm.xRot = -0.08F;
+
+            float throwProgress = defender.getChalkAttackProgress(ageInTicks);
+            if (throwProgress < 1.0F) {
+                // An 18-tick throw: draw the chalk back, release at 7 ticks,
+                // follow through, then return naturally to neutral. The release
+                // key matches SmallPenangEntity.CHALK_WINDUP_TICKS exactly.
+                leftArm.xRot = sampleKeys(throwProgress,
+                        0.00F, -0.12F,
+                        0.16F, -0.34F,
+                        0.30F, -0.78F,
+                        0.375F, -1.08F,
+                        0.49F, -0.76F,
+                        0.68F, -0.40F,
+                        0.86F, -0.20F,
+                        1.00F, -0.12F);
+                leftArm.yRot = sampleKeys(throwProgress,
+                        0.00F, 0.00F,
+                        0.30F, -0.035F,
+                        0.40F, 0.055F,
+                        0.70F, 0.018F,
+                        1.00F, 0.00F);
+                leftForearm.xRot = sampleKeys(throwProgress,
+                        0.00F, -0.06F,
+                        0.16F, -0.24F,
+                        0.30F, -0.66F,
+                        0.375F, -0.12F,
+                        0.52F, -0.34F,
+                        0.76F, -0.18F,
+                        1.00F, -0.06F);
+                rightArm.xRot = sampleKeys(throwProgress,
+                        0.00F, -0.16F,
+                        0.22F, -0.02F,
+                        0.38F, 0.13F,
+                        0.55F, 0.08F,
+                        0.78F, -0.08F,
+                        1.00F, -0.16F);
+                rightForearm.xRot = sampleKeys(throwProgress,
+                        0.00F, -0.08F,
+                        0.30F, -0.16F,
+                        0.48F, -0.02F,
+                        0.76F, -0.06F,
+                        1.00F, -0.08F);
+                body.xRot = sampleKeys(throwProgress,
+                        0.00F, 0.00F,
+                        0.22F, -0.018F,
+                        0.375F, 0.038F,
+                        0.58F, 0.018F,
+                        0.82F, -0.006F,
+                        1.00F, 0.00F);
+                body.zRot += sampleKeys(throwProgress,
+                        0.00F, 0.00F,
+                        0.25F, -0.016F,
+                        0.40F, 0.026F,
+                        0.66F, 0.010F,
+                        1.00F, 0.00F);
             }
         }
     }
 
     private void applyPencilAction(PenangEntity entity, float ageInTicks) {
-        float time = Math.max(0, ageInTicks - entity.animationStart);
+        float time = Math.max(0.0F, ageInTicks - entity.animationStart);
         switch (entity.getState()) {
             case ButcherEntity.AIMING -> {
-                body.xRot = -0.08F;
-                rightArm.xRot = -0.75F;
-                rightArm.yRot = -0.12F;
-                rightForearm.xRot = -0.95F;
-                leftArm.xRot = -0.35F;
+                float windup = smooth(time / 14.0F);
+                body.xRot = Mth.lerp(windup, body.xRot, 0.032F);
+                rightArm.xRot = Mth.lerp(windup, rightArm.xRot, -0.86F);
+                rightArm.yRot = Mth.lerp(windup, rightArm.yRot, -0.065F);
+                rightForearm.xRot = Mth.lerp(windup, rightForearm.xRot, -0.56F);
+                leftArm.xRot = Mth.lerp(windup, leftArm.xRot, -0.24F);
+                leftForearm.xRot = Mth.lerp(windup, leftForearm.xRot, -0.10F);
             }
             case ButcherEntity.THROWN -> {
-                rightArm.xRot = -1.35F;
-                rightArm.yRot = -0.18F;
-                rightForearm.xRot = -0.20F;
-                leftArm.xRot = -0.35F;
-                body.zRot += Mth.sin(time * 0.45F) * 0.035F;
+                float release = Mth.clamp(time / 11.0F, 0.0F, 1.0F);
+                body.xRot = sampleKeys(release,
+                        0.00F, 0.028F, 0.24F, -0.052F, 0.55F, -0.026F, 1.00F, 0.00F);
+                rightArm.xRot = sampleKeys(release,
+                        0.00F, -0.88F, 0.22F, -1.12F, 0.42F, -0.36F, 0.68F, -0.54F, 1.00F, -0.24F);
+                rightArm.yRot = sampleKeys(release,
+                        0.00F, -0.05F, 0.38F, -0.12F, 0.72F, -0.02F, 1.00F, 0.00F);
+                rightForearm.xRot = sampleKeys(release,
+                        0.00F, -0.55F, 0.22F, -0.72F, 0.43F, -0.16F, 0.72F, -0.27F, 1.00F, -0.08F);
+                leftArm.xRot = Mth.lerp(smooth(release), -0.22F, 0.10F);
+                leftForearm.xRot = -0.08F;
+                eraserCap.zRot += Mth.sin(time * 0.09F) * 0.012F;
             }
             case ButcherEntity.REELING -> {
-                float pull = Mth.sin(time * 0.60F);
-                body.xRot = -0.13F + pull * 0.035F;
-                body.yRot = -pull * 0.10F;
-                rightArm.xRot = -1.45F - pull * 0.12F;
-                rightArm.yRot = -body.yRot;
-                rightForearm.xRot = -0.45F - pull * 0.16F;
-                leftArm.xRot = -0.95F + pull * 0.10F;
-                leftForearm.xRot = -0.35F;
-                eraserCap.zRot += pull * 0.045F;
+                float pull = Mth.sin(time * 0.105F);
+                body.xRot = -0.038F + pull * 0.010F;
+                body.yRot = -pull * 0.025F;
+                rightArm.xRot = -0.92F - pull * 0.055F;
+                rightArm.yRot = -body.yRot * 0.75F;
+                rightForearm.xRot = -0.30F - pull * 0.045F;
+                leftArm.xRot = -0.42F + pull * 0.035F;
+                leftForearm.xRot = -0.14F;
+                eraserCap.zRot += pull * 0.018F;
+                redLoop.zRot += pull * 0.035F;
             }
-            case ButcherEntity.SLASHING, ButcherEntity.CHOPPING -> {
-                float swing = Mth.sin(time * 0.32F);
-                leftArm.xRot = -1.20F - Mth.abs(swing) * 1.10F;
-                leftArm.yRot = swing * 0.32F;
-                leftForearm.xRot = -0.60F - Mth.abs(swing) * 0.45F;
-                rightArm.xRot = -0.30F;
+            case ButcherEntity.SLASHING -> {
+                // Four distinct, evenly spaced strokes during the five-second combo.
+                float cycle = (time % 25.0F) / 25.0F;
+                leftArm.xRot = sampleKeys(cycle,
+                        0.00F, -0.16F,
+                        0.26F, 0.12F,
+                        0.46F, -1.28F,
+                        0.68F, -0.64F,
+                        0.86F, -0.32F,
+                        1.00F, -0.16F);
+                leftArm.yRot = sampleKeys(cycle,
+                        0.00F, 0.00F, 0.30F, -0.12F, 0.50F, 0.18F, 1.00F, 0.00F);
+                leftForearm.xRot = sampleKeys(cycle,
+                        0.00F, -0.06F, 0.26F, -0.48F, 0.46F, -0.14F, 0.72F, -0.24F, 1.00F, -0.06F);
+                body.xRot = sampleKeys(cycle,
+                        0.00F, -0.010F, 0.28F, 0.022F, 0.48F, -0.045F, 0.76F, -0.012F, 1.00F, -0.010F);
+                rightArm.xRot = -0.16F + Mth.sin(cycle * Mth.PI) * 0.07F;
+            }
+            case ButcherEntity.CHOPPING -> {
+                float cycle = Mth.clamp(time / 18.0F, 0.0F, 1.0F);
+                leftArm.xRot = sampleKeys(cycle,
+                        0.00F, -0.14F,
+                        0.28F, 0.16F,
+                        0.54F, -1.30F,
+                        0.80F, -0.56F,
+                        1.00F, -0.14F);
+                leftForearm.xRot = sampleKeys(cycle,
+                        0.00F, -0.04F,
+                        0.28F, -0.52F,
+                        0.54F, -0.12F,
+                        0.82F, -0.24F,
+                        1.00F, -0.04F);
+                body.xRot = sampleKeys(cycle,
+                        0.00F, -0.008F, 0.28F, 0.025F, 0.54F, -0.048F, 0.86F, -0.014F, 1.00F, -0.008F);
+                rightArm.xRot = 0.07F;
             }
             case ButcherEntity.PUSHING -> {
-                rightArm.xRot = -1.05F;
-                leftArm.xRot = -1.05F;
-                rightForearm.xRot = -0.45F;
-                leftForearm.xRot = -0.45F;
-                body.xRot = -0.10F;
+                body.xRot = 0.06F;
+                rightArm.xRot = -0.92F;
+                leftArm.xRot = -0.92F;
+                rightForearm.xRot = -0.32F;
+                leftForearm.xRot = -0.32F;
             }
             case ButcherEntity.EATING -> {
-                float bite = Mth.sin(time * 0.85F);
-                body.xRot = 0.10F + bite * 0.04F;
-                rightArm.xRot = -1.10F + bite * 0.08F;
-                leftArm.xRot = -1.10F - bite * 0.08F;
-                rightForearm.xRot = -0.80F;
-                leftForearm.xRot = -0.80F;
+                float chew = Mth.sin(time * 0.34F);
+                body.xRot = 0.055F + chew * 0.022F;
+                body.zRot += Mth.sin(time * 0.17F) * 0.012F;
+                rightArm.xRot = -0.88F + chew * 0.055F;
+                leftArm.xRot = -0.88F - chew * 0.055F;
+                rightForearm.xRot = -0.56F;
+                leftForearm.xRot = -0.56F;
             }
             default -> { }
         }
     }
 
+    private static float smooth(float value) {
+        float t = Mth.clamp(value, 0.0F, 1.0F);
+        return t * t * (3.0F - 2.0F * t);
+    }
+
+    /** Smoothly interpolates a list of time/value keyframes (time is normalized 0..1). */
+    private static float sampleKeys(float time, float... keys) {
+        if (keys.length < 4 || (keys.length & 1) != 0) return 0.0F;
+        if (time <= keys[0]) return keys[1];
+        for (int i = 0; i < keys.length - 2; i += 2) {
+            float t0 = keys[i];
+            float v0 = keys[i + 1];
+            float t1 = keys[i + 2];
+            float v1 = keys[i + 3];
+            if (time <= t1) {
+                float span = Math.max(1.0E-5F, t1 - t0);
+                return Mth.lerp(smooth((time - t0) / span), v0, v1);
+            }
+        }
+        return keys[keys.length - 1];
+    }
+
     private static void reset(Bone bone) {
         bone.xRot = bone.yRot = bone.zRot = 0;
+        bone.x = bone.y = bone.z = 0;
         bone.visible = true;
         for (Bone child : bone.children) reset(child);
     }
@@ -204,9 +332,9 @@ public abstract class PencilMobModel<T extends Mob> extends EntityModel<T> {
     public void renderToBuffer(PoseStack pose, VertexConsumer consumer, int packedLight, int packedOverlay,
                                float red, float green, float blue, float alpha) {
         pose.pushPose();
-        // The Blockbench face is on its -Z side. Flip it to Minecraft's mob-forward (+Z) side;
-        // this also puts both arms in front of the pencil instead of behind its shaft.
-        pose.mulPose(Axis.YP.rotationDegrees(180.0F));
+        // The Blockbench face is already on local -Z, the standard forward
+        // side for Minecraft entity models. Do not add a 180-degree mirror: it
+        // swaps left/right limbs and moves the rubber-band hand to the wrong side.
         // Blockbench's model baseline is at y=0; the Minecraft model baseline is at y=24 pixels.
         pose.translate(0, GEOMETRY.rootOffsetY * PIXEL, 0);
         renderBone(root, pose, consumer, packedLight, packedOverlay, red, green, blue, alpha);
@@ -218,10 +346,19 @@ public abstract class PencilMobModel<T extends Mob> extends EntityModel<T> {
                             float red, float green, float blue, float alpha) {
         if (!bone.visible) return;
         pose.pushPose();
-        pose.translate(bone.pivotX * PIXEL, bone.pivotY * PIXEL, bone.pivotZ * PIXEL);
-        if (bone.zRot != 0) pose.mulPose(Axis.ZP.rotation(bone.zRot));
-        if (bone.yRot != 0) pose.mulPose(Axis.YP.rotation(bone.yRot));
-        if (bone.xRot != 0) pose.mulPose(Axis.XP.rotation(bone.xRot));
+        pose.translate((bone.pivotX + bone.x) * PIXEL,
+                (bone.pivotY + bone.y) * PIXEL,
+                (bone.pivotZ + bone.z) * PIXEL);
+        // Blockbench's source is Y-up; the runtime mesh reflects Y to Minecraft's
+        // Y-down convention. Under that reflection X/Z rotation angles must change
+        // sign, while Y rotation is unchanged. Apply this to every bone so face,
+        // arms, legs, hands, chalk and the rubber loop keep one shared forward axis.
+        float xRotation = bone.baseXRot - bone.xRot;
+        float yRotation = bone.baseYRot + bone.yRot;
+        float zRotation = bone.baseZRot - bone.zRot;
+        if (zRotation != 0) pose.mulPose(Axis.ZP.rotation(zRotation));
+        if (yRotation != 0) pose.mulPose(Axis.YP.rotation(yRotation));
+        if (xRotation != 0) pose.mulPose(Axis.XP.rotation(xRotation));
 
         Matrix4f matrix = pose.last().pose();
         Matrix3f normalMatrix = pose.last().normal();
@@ -253,11 +390,16 @@ public abstract class PencilMobModel<T extends Mob> extends EntityModel<T> {
         float nz = ax * by - ay * bx;
         float length = Mth.sqrt(nx * nx + ny * ny + nz * nz);
         if (length < 1.0E-6F) return;
-        nx /= length;
-        ny /= length;
-        nz /= length;
+        // Blockbench uses Y-up coordinates; this mesh is converted to Minecraft's
+        // Y-down model space when it is generated. That reflection reverses winding.
+        // Reverse each polygon here and invert its normal so the visible/outside side
+        // remains the face authored in Blockbench (the face with the eyes and mouth).
+        nx = -nx / length;
+        ny = -ny / length;
+        nz = -nz / length;
 
-        for (float[] corner : face) {
+        for (int i = face.length - 1; i >= 0; i--) {
+            float[] corner = face[i];
             consumer.vertex(matrix, corner[0] * PIXEL, corner[1] * PIXEL, corner[2] * PIXEL)
                     .color(red, green, blue, alpha)
                     .uv(corner[3] / GEOMETRY.textureWidth, corner[4] / GEOMETRY.textureHeight)
@@ -282,6 +424,8 @@ public abstract class PencilMobModel<T extends Mob> extends EntityModel<T> {
                 String name = node.get("name").getAsString();
                 String parent = node.get("parent").getAsString();
                 float[] pivot = readVector(node.getAsJsonArray("pivot"));
+                float[] rotation = node.has("rotation")
+                        ? readVector(node.getAsJsonArray("rotation")) : new float[]{0, 0, 0};
                 List<Mesh> meshes = new ArrayList<>();
                 for (JsonElement meshElement : node.getAsJsonArray("meshes")) {
                     JsonArray faceArray = meshElement.getAsJsonObject().getAsJsonArray("faces");
@@ -297,7 +441,7 @@ public abstract class PencilMobModel<T extends Mob> extends EntityModel<T> {
                     }
                     meshes.add(new Mesh(faces));
                 }
-                nodes.add(new NodeData(name, parent, pivot, meshes));
+                nodes.add(new NodeData(name, parent, pivot, rotation, meshes));
             }
             return new GeometryData(textureWidth, textureHeight, rootOffsetY, nodes);
         } catch (Exception exception) {
@@ -326,11 +470,13 @@ public abstract class PencilMobModel<T extends Mob> extends EntityModel<T> {
         final String name;
         final String parent;
         final float[] pivot;
+        final float[] rotation;
         final List<Mesh> meshes;
-        NodeData(String name, String parent, float[] pivot, List<Mesh> meshes) {
+        NodeData(String name, String parent, float[] pivot, float[] rotation, List<Mesh> meshes) {
             this.name = name;
             this.parent = parent;
             this.pivot = pivot;
+            this.rotation = rotation;
             this.meshes = meshes;
         }
     }
@@ -346,12 +492,21 @@ public abstract class PencilMobModel<T extends Mob> extends EntityModel<T> {
         final List<Mesh> meshes = new ArrayList<>();
         final List<Bone> children = new ArrayList<>();
         float xRot, yRot, zRot;
+        float x, y, z;
+        final float baseXRot, baseYRot, baseZRot;
         boolean visible = true;
         Bone(String name, float pivotX, float pivotY, float pivotZ) {
+            this(name, pivotX, pivotY, pivotZ, 0.0F, 0.0F, 0.0F);
+        }
+        Bone(String name, float pivotX, float pivotY, float pivotZ,
+             float baseXRot, float baseYRot, float baseZRot) {
             this.name = name;
             this.pivotX = pivotX;
             this.pivotY = pivotY;
             this.pivotZ = pivotZ;
+            this.baseXRot = baseXRot;
+            this.baseYRot = baseYRot;
+            this.baseZRot = baseZRot;
         }
     }
 }

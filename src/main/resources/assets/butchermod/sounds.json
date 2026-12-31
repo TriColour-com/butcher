@@ -1,0 +1,174 @@
+{
+  "pencil_ambient": {
+    "subtitle": "subtitles.butchermod.pencil_ambient",
+    "sounds": [
+      {
+        "name": "butchermod:pencil/ambient",
+        "volume": 1.15
+      }
+    ]
+  },
+  "pencil_step": {
+    "subtitle": "subtitles.butchermod.pencil_step",
+    "sounds": [
+      {
+        "name": "butchermod:pencil/step",
+        "volume": 1.2
+      }
+    ]
+  },
+  "pencil_rubber_throw": {
+    "subtitle": "subtitles.butchermod.pencil_rubber_throw",
+    "sounds": [
+      {
+        "name": "butchermod:pencil/rubber_throw",
+        "volume": 1.2
+      }
+    ]
+  },
+  "pencil_impact": {
+    "subtitle": "subtitles.butchermod.pencil_impact",
+    "sounds": [
+      {
+        "name": "butchermod:pencil/impact",
+        "volume": 1.25
+      }
+    ]
+  },
+  "pencil_hurt": {
+    "subtitle": "subtitles.butchermod.pencil_hurt",
+    "sounds": [
+      {
+        "name": "butchermod:pencil/hurt",
+        "volume": 1.2
+      }
+    ]
+  },
+  "pencil_break": {
+    "subtitle": "subtitles.butchermod.pencil_break",
+    "sounds": [
+      {
+        "name": "butchermod:pencil/break",
+        "volume": 1.25
+      }
+    ]
+  },
+  "pencil_chalk_throw": {
+    "subtitle": "subtitles.butchermod.pencil_chalk_throw",
+    "sounds": [
+      {
+        "name": "butchermod:pencil/chalk_throw",
+        "volume": 1.25
+      }
+    ]
+  },
+  "pencil_chalk_hit": {
+    "subtitle": "subtitles.butchermod.pencil_chalk_hit",
+    "sounds": [
+      {
+        "name": "butchermod:pencil/chalk_hit",
+        "volume": 1.25
+      }
+    ]
+  },
+  "pencil_summon": {
+    "subtitle": "subtitles.butchermod.pencil_summon",
+    "sounds": [
+      {
+        "name": "butchermod:pencil/summon",
+        "volume": 1.25
+      }
+    ]
+  },
+  "ttt_start": {
+    "subtitle": "subtitles.butchermod.ttt_start",
+    "sounds": [
+      {
+        "name": "butchermod:tictactoe/start",
+        "volume": 0.9
+      }
+    ]
+  },
+  "ttt_player_move": {
+    "subtitle": "subtitles.butchermod.ttt_player_move",
+    "sounds": [
+      {
+        "name": "butchermod:tictactoe/player_move",
+        "volume": 1.0
+      }
+    ]
+  },
+  "ttt_penang_move": {
+    "subtitle": "subtitles.butchermod.ttt_penang_move",
+    "sounds": [
+      {
+        "name": "butchermod:tictactoe/penang_move",
+        "volume": 1.0
+      }
+    ]
+  },
+  "ttt_tick": {
+    "subtitle": "subtitles.butchermod.ttt_tick",
+    "sounds": [
+      {
+        "name": "butchermod:tictactoe/tick",
+        "volume": 0.7
+      }
+    ]
+  },
+  "ttt_win": {
+    "subtitle": "subtitles.butchermod.ttt_win",
+    "sounds": [
+      {
+        "name": "butchermod:tictactoe/win",
+        "volume": 1.0
+      }
+    ]
+  },
+  "ttt_draw": {
+    "subtitle": "subtitles.butchermod.ttt_draw",
+    "sounds": [
+      {
+        "name": "butchermod:tictactoe/draw",
+        "volume": 0.95
+      }
+    ]
+  },
+  "ttt_loss": {
+    "subtitle": "subtitles.butchermod.ttt_loss",
+    "sounds": [
+      {
+        "name": "butchermod:tictactoe/loss",
+        "volume": 1.0
+      }
+    ]
+  },
+  "ttt_timeout": {
+    "subtitle": "subtitles.butchermod.ttt_timeout",
+    "sounds": [
+      {
+        "name": "butchermod:tictactoe/timeout",
+        "volume": 0.95
+      }
+    ]
+  },
+  "ttt_music": {
+    "subtitle": "subtitles.butchermod.ttt_music",
+    "sounds": [
+      {
+        "name": "butchermod:tictactoe/music_loop",
+        "stream": true,
+        "volume": 0.95
+      }
+    ]
+  },
+  "ttt_think": {
+    "subtitle": "subtitles.butchermod.ttt_think",
+    "sounds": [
+      {
+        "name": "butchermod:tictactoe/think",
+        "volume": 0.92
+      }
+    ]
+  }
+}

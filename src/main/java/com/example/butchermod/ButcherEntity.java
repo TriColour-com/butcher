@@ -10,6 +10,7 @@ import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
+import net.minecraft.util.Mth;
 import net.minecraft.world.DifficultyInstance;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.effect.MobEffectInstance;
@@ -90,12 +91,12 @@ public class ButcherEntity extends Monster {
     @Override
     protected void registerGoals() {
         goalSelector.addGoal(0, new FloatGoal(this));
-        goalSelector.addGoal(1, new RetreatGoal());
-        goalSelector.addGoal(2, new FeedGoal());
+        if (usesRetreatGoal()) goalSelector.addGoal(1, new RetreatGoal());
+        if (usesFeedGoal()) goalSelector.addGoal(2, new FeedGoal());
         goalSelector.addGoal(3, new SlashGoal());
         goalSelector.addGoal(4, new HarpoonGoal());
-                goalSelector.addGoal(5, new CleaverGoal());
-        goalSelector.addGoal(6, new WaterAvoidingRandomStrollGoal(this, 0.8));
+        goalSelector.addGoal(5, new CleaverGoal());
+        if (usesRandomStrollGoal()) goalSelector.addGoal(6, new WaterAvoidingRandomStrollGoal(this, 0.8));
         goalSelector.addGoal(7, new LookAtPlayerGoal(this, Player.class, 10.0F));
         goalSelector.addGoal(8, new RandomLookAroundGoal(this));
         targetSelector.addGoal(1, new HurtByTargetGoal(this));
@@ -221,8 +222,36 @@ public class ButcherEntity extends Monster {
         return HarpoonEntity.hand(feet, yaw);
     }
 
-    private boolean isLow() {
+    protected boolean isLow() {
         return getHealth() <= getMaxHealth() * ButcherConfig.LOW_HEALTH_PERCENT.get() / 100.0F;
+    }
+
+    /** Subclasses can replace the Butcher's low-health feeding mechanic. */
+    protected boolean canEatMobs() {
+        return true;
+    }
+
+    /** Whether the low-health push/retreat sequence should run. */
+    protected boolean usesLowHealthRetreat() {
+        return true;
+    }
+
+    /** By default the Butcher saves its harpoon for normal health. */
+    protected boolean canUseHarpoonAtLowHealth() {
+        return false;
+    }
+
+    /** Goal switches let variants remove unrelated behavior without inheriting conflicting AI. */
+    protected boolean usesRetreatGoal() {
+        return true;
+    }
+
+    protected boolean usesFeedGoal() {
+        return true;
+    }
+
+    protected boolean usesRandomStrollGoal() {
+        return true;
     }
 
     // While carving someone up he can neither shove them nor be shoved.
@@ -239,13 +268,16 @@ public class ButcherEntity extends Monster {
 
     /** A mob he may eat: under 10 hearts, not named, not somebody's tamed pet. */
     private boolean edible(Mob m) {
-        return m != this && !(m instanceof ButcherEntity) && !(m instanceof SmallPenangEntity) && !(m instanceof AbstractVillager) && m.isAlive() && m.getHealth() < 20.0F
+        return canEatMobs() && m != this && !(m instanceof ButcherEntity)
+                && !(m instanceof SmallPenangEntity) && !(m instanceof AbstractVillager)
+                && m.isAlive() && m.getHealth() < 20.0F
                 && !m.hasCustomName() && !(m instanceof TamableAnimal pet && pet.isTame());
     }
 
     /** Animals first, then the nearest. */
     @Nullable
     private Mob findPrey(double range, boolean needSight) {
+        if (!canEatMobs()) return null;
         return level().getEntitiesOfClass(Mob.class, getBoundingBox().inflate(range),
                         m -> edible(m) && m != unreachable && distanceTo(m) <= range
                                 && (!needSight || hasLineOfSight(m)))
@@ -257,6 +289,7 @@ public class ButcherEntity extends Monster {
 
     /** Called when a mob has been dragged within reach. */
     public void startMeal(Mob mob) {
+        if (!canEatMobs() || mob == null || !mob.isAlive()) return;
         meal = mob;
         mealTicks = 0;
         entityData.set(STATE, EATING);
@@ -343,7 +376,7 @@ public class ButcherEntity extends Monster {
 
         @Override
         public boolean canUse() {
-            if (!isLow() || harpoonCooldown > 0 || harpoon != null || meal != null) return false;
+            if (!usesLowHealthRetreat() || !isLow() || harpoonCooldown > 0 || harpoon != null || meal != null) return false;
             if (findPrey(ButcherConfig.HARPOON_RANGE.get() - 1, true) != null) return true;
             LivingEntity target = getTarget();
             return validVictim(target) && (distanceTo(target) <= 5.0F || findPrey(48, false) == null);
@@ -462,15 +495,15 @@ public class ButcherEntity extends Monster {
 
         @Override
         public boolean canUse() {
-            if (!isLow() || harpoon != null) return false;
+            if (!canEatMobs() || !isLow() || harpoon != null) return false;
             food = findPrey(48, false);
             return food != null;
         }
 
         @Override
         public boolean canContinueToUse() {
-            return meal != null || (isLow() && food != null && edible(food) && ticks < 200
-                    && distanceTo(food) <= 56);
+            return canEatMobs() && (meal != null || (isLow() && food != null && edible(food) && ticks < 200
+                    && distanceTo(food) <= 56));
         }
 
         @Override
@@ -517,7 +550,7 @@ public class ButcherEntity extends Monster {
         @Override
         public boolean canUse() {
             LivingEntity target = getTarget();
-            if (isLow() || harpoonCooldown > 0 || harpoon != null || !validVictim(target)) return false;
+            if ((isLow() && !canUseHarpoonAtLowHealth()) || harpoonCooldown > 0 || harpoon != null || !validVictim(target)) return false;
             double d = distanceTo(target);
             return d > 5.0 && d <= ButcherConfig.HARPOON_RANGE.get() && hasLineOfSight(target);
         }
@@ -551,9 +584,13 @@ public class ButcherEntity extends Monster {
             if (target != null) {
                 getLookControl().setLookAt(target, 30.0F, 30.0F);
                 if (ticks < WINDUP) {
-                    setYRot((float) (Math.atan2(target.getZ() - getZ(), target.getX() - getX())
-                            * 180.0 / Math.PI) - 90.0F);
-                    yBodyRot = getYRot();
+                    float wantedYaw = (float) (Math.atan2(target.getZ() - getZ(), target.getX() - getX())
+                            * 180.0 / Math.PI) - 90.0F;
+                    // Turn into the throw gradually; snapping the body every tick looks robotic.
+                    float smoothYaw = Mth.approachDegrees(getYRot(), wantedYaw, 9.0F);
+                    setYRot(smoothYaw);
+                    yBodyRot = smoothYaw;
+                    yHeadRot = smoothYaw;
                 }
             }
             if (++ticks == WINDUP && target != null) {

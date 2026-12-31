@@ -18,6 +18,10 @@ import net.minecraftforge.event.entity.EntityAttributeCreationEvent;
 import net.minecraftforge.event.entity.EntityTeleportEvent;
 import net.minecraftforge.event.entity.living.LivingKnockBackEvent;
 import net.minecraftforge.event.entity.living.LivingAttackEvent;
+import net.minecraftforge.event.entity.living.LivingDeathEvent;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.projectile.Projectile;
 import net.minecraftforge.eventbus.api.IEventBus;
 import net.minecraftforge.fml.ModLoadingContext;
 import net.minecraftforge.fml.common.Mod;
@@ -88,12 +92,15 @@ public class ButcherMod {
         ENTITIES.register(bus);
         ITEMS.register(bus);
         EFFECTS.register(bus);
+        ButcherSounds.SOUND_EVENTS.register(bus);
+        TicTacToeNetwork.register();
         bus.addListener(this::attributes);
         bus.addListener(this::creativeTab);
         MinecraftForge.EVENT_BUS.addListener(this::noPearlEscape);
         MinecraftForge.EVENT_BUS.addListener(this::noKnockback);
         MinecraftForge.EVENT_BUS.addListener(this::noChorusEscape);
         MinecraftForge.EVENT_BUS.addListener(this::redirectDamageToPencilDefender);
+        MinecraftForge.EVENT_BUS.addListener(this::interceptPenangDeath);
         ModLoadingContext.get().registerConfig(ModConfig.Type.COMMON, ButcherConfig.SPEC);
     }
 
@@ -131,11 +138,25 @@ public class ButcherMod {
 
     /** A living orbiting pencil intercepts hits for its owner and takes the damage instead. */
     private void redirectDamageToPencilDefender(LivingAttackEvent event) {
-        if (!(event.getEntity() instanceof net.minecraft.world.entity.player.Player player)
-                || player.level().isClientSide || player.isCreative() || player.isSpectator()) return;
+        LivingEntity protectedOwner = event.getEntity();
+        if (protectedOwner.level().isClientSide || !protectedOwner.isAlive()) return;
+        // While the Tic-Tac-Toe challenge is open, pause all outside damage to Penang.
+        if (protectedOwner instanceof PenangEntity penang && penang.isTicTacToeActive()) {
+            event.setCanceled(true);
+            return;
+        }
+        if (protectedOwner instanceof net.minecraft.world.entity.player.Player player
+                && (player.isCreative() || player.isSpectator())) return;
+        // Tic-Tac-Toe penalties must hit the challenger even if the player owns bodyguards.
+        if (protectedOwner instanceof net.minecraft.world.entity.player.Player player
+                && player.getPersistentData().getBoolean("butchermod_tictactoe_penalty")) return;
+        // Player-owned companions protect the player; the Penang's summoned wave protects the boss.
+        if (!(protectedOwner instanceof net.minecraft.world.entity.player.Player)
+                && !(protectedOwner instanceof PenangEntity)) return;
 
-        SmallPenangEntity defender = player.level().getEntitiesOfClass(SmallPenangEntity.class,
-                        player.getBoundingBox().inflate(64.0), small -> small.isAlive() && small.isOwnedBy(player))
+        SmallPenangEntity defender = protectedOwner.level().getEntitiesOfClass(SmallPenangEntity.class,
+                        protectedOwner.getBoundingBox().inflate(64.0),
+                        small -> small.isAlive() && small.isOwnedBy(protectedOwner))
                 .stream()
                 .min(java.util.Comparator.comparingDouble(SmallPenangEntity::getHealth))
                 .orElse(null);
@@ -145,4 +166,32 @@ public class ButcherMod {
         defender.invulnerableTime = 0;
         defender.hurt(event.getSource(), event.getAmount());
     }
+    /** When Penang would die, give the nearest responsible player one final Tic-Tac-Toe challenge. */
+    private void interceptPenangDeath(LivingDeathEvent event) {
+        if (!(event.getEntity() instanceof PenangEntity penang) || penang.level().isClientSide
+                || penang.hasUsedTicTacToe()) return;
+        if (!(penang.level() instanceof ServerLevel server)) return;
+
+        ServerPlayer challenger = null;
+        if (event.getSource().getEntity() instanceof ServerPlayer direct
+                && direct.isAlive() && !direct.isSpectator()) {
+            challenger = direct;
+        } else if (event.getSource().getDirectEntity() instanceof Projectile projectile
+                && projectile.getOwner() instanceof ServerPlayer shooter
+                && shooter.isAlive() && !shooter.isSpectator()) {
+            challenger = shooter;
+        }
+
+        if (challenger == null) {
+            challenger = server.getServer().getPlayerList().getPlayers().stream()
+                    .filter(player -> player.isAlive() && !player.isSpectator())
+                    .min(java.util.Comparator.comparingDouble(penang::distanceToSqr))
+                    .orElse(null);
+        }
+
+        if (challenger != null && penang.beginTicTacToe(challenger)) {
+            event.setCanceled(true);
+        }
+    }
+
 }
