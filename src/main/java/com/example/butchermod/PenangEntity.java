@@ -16,9 +16,9 @@ public class PenangEntity extends ButcherEntity {
 
     @Override
     public Vec3 handPosition(Vec3 feet, float yaw) {
-        // The Blockbench right hand sits just forward and to the right of the shaft.
+        // The Blockbench right arm is mirrored onto Minecraft's right-hand side with the front-facing model flip.
         double sin = Math.sin(yaw), cos = Math.cos(yaw);
-        return feet.add(cos * 0.56 - sin * 0.03, 1.02, -sin * 0.56 - cos * 0.03);
+        return feet.add(-cos * 0.56 + sin * 0.03, 1.02, sin * 0.56 + cos * 0.03);
     }
 
     /** Texture index into the nine-expression pencil face atlas. */

@@ -17,6 +17,7 @@ import net.minecraftforge.event.BuildCreativeModeTabContentsEvent;
 import net.minecraftforge.event.entity.EntityAttributeCreationEvent;
 import net.minecraftforge.event.entity.EntityTeleportEvent;
 import net.minecraftforge.event.entity.living.LivingKnockBackEvent;
+import net.minecraftforge.event.entity.living.LivingAttackEvent;
 import net.minecraftforge.eventbus.api.IEventBus;
 import net.minecraftforge.fml.ModLoadingContext;
 import net.minecraftforge.fml.common.Mod;
@@ -53,7 +54,14 @@ public class ButcherMod {
     public static final RegistryObject<EntityType<SmallPenangEntity>> SMALL_PENANG =
             ENTITIES.register("small_penang",
                     () -> EntityType.Builder.<SmallPenangEntity>of(SmallPenangEntity::new, MobCategory.MISC)
-                            .sized(0.68F, 1.05F).clientTrackingRange(8).build(MODID + ":small_penang"));
+                            .sized(0.38F, 0.65F).clientTrackingRange(10).updateInterval(1)
+                            .build(MODID + ":small_penang"));
+
+    public static final RegistryObject<EntityType<ChalkProjectile>> CHALK_PROJECTILE =
+            ENTITIES.register("chalk_projectile",
+                    () -> EntityType.Builder.<ChalkProjectile>of(ChalkProjectile::new, MobCategory.MISC)
+                            .sized(0.20F, 0.20F).clientTrackingRange(8).updateInterval(1).noSave()
+                            .build(MODID + ":chalk_projectile"));
 
     public static final RegistryObject<Item> PENANG_EGG = ITEMS.register("penang_spawn_egg",
             () -> new ForgeSpawnEggItem(PENANG, 0xF5B423, 0xEA848C, new Item.Properties()));
@@ -85,6 +93,7 @@ public class ButcherMod {
         MinecraftForge.EVENT_BUS.addListener(this::noPearlEscape);
         MinecraftForge.EVENT_BUS.addListener(this::noKnockback);
         MinecraftForge.EVENT_BUS.addListener(this::noChorusEscape);
+        MinecraftForge.EVENT_BUS.addListener(this::redirectDamageToPencilDefender);
         ModLoadingContext.get().registerConfig(ModConfig.Type.COMMON, ButcherConfig.SPEC);
     }
 
@@ -118,5 +127,22 @@ public class ButcherMod {
         if (event.getEntityLiving().hasEffect(PINNED.get())) {
             event.setCanceled(true);
         }
+    }
+
+    /** A living orbiting pencil intercepts hits for its owner and takes the damage instead. */
+    private void redirectDamageToPencilDefender(LivingAttackEvent event) {
+        if (!(event.getEntity() instanceof net.minecraft.world.entity.player.Player player)
+                || player.level().isClientSide || player.isCreative() || player.isSpectator()) return;
+
+        SmallPenangEntity defender = player.level().getEntitiesOfClass(SmallPenangEntity.class,
+                        player.getBoundingBox().inflate(64.0), small -> small.isAlive() && small.isOwnedBy(player))
+                .stream()
+                .min(java.util.Comparator.comparingDouble(SmallPenangEntity::getHealth))
+                .orElse(null);
+        if (defender == null) return;
+
+        event.setCanceled(true);
+        defender.invulnerableTime = 0;
+        defender.hurt(event.getSource(), event.getAmount());
     }
 }

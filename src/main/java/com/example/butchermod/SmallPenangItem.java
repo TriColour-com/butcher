@@ -1,43 +1,65 @@
 package com.example.butchermod;
 
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.Direction;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
+import net.minecraft.world.InteractionResultHolder;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.Level;
 
-/** Right-click the top of a block to plant a small pencil. Three uses. */
+/** Right-click to summon a flying pencil defender that circles and protects its owner. */
 public class SmallPenangItem extends Item {
+    private static final int MAX_COMPANIONS = 3;
+
     public SmallPenangItem(Properties properties) {
         super(properties);
     }
 
     @Override
+    public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) {
+        ItemStack stack = player.getItemInHand(hand);
+        if (!level.isClientSide) summonDefender(level, player, stack, hand);
+        return InteractionResultHolder.sidedSuccess(stack, level.isClientSide);
+    }
+
+    /** Also allow activation while clicking a block; the defender no longer plants itself. */
+    @Override
     public InteractionResult useOn(UseOnContext context) {
         Level level = context.getLevel();
-        BlockPos pos = context.getClickedPos().above();
-        if (context.getClickedFace() != Direction.UP
-                || !level.getBlockState(pos).getCollisionShape(level, pos).isEmpty()) {
-            return InteractionResult.FAIL;
-        }
-        if (!level.isClientSide) {
-            SmallPenangEntity pencil = ButcherMod.SMALL_PENANG.get().create(level);
-            if (pencil == null) return InteractionResult.FAIL;
-            float yaw = context.getRotation() + 180.0F;
-            pencil.moveTo(pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5, yaw, 0);
-            pencil.yBodyRot = pencil.yHeadRot = yaw;
-            level.addFreshEntity(pencil);
-            level.playSound(null, pos, SoundEvents.WOOD_PLACE, SoundSource.BLOCKS, 1.0F, 1.2F);
-            Player player = context.getPlayer();
-            if (player != null) {
-                context.getItemInHand().hurtAndBreak(1, player,
-                        p -> p.broadcastBreakEvent(context.getHand()));
-            }
-        }
+        Player player = context.getPlayer();
+        if (player == null) return InteractionResult.PASS;
+        if (!level.isClientSide) summonDefender(level, player, context.getItemInHand(), context.getHand());
         return InteractionResult.sidedSuccess(level.isClientSide);
+    }
+
+    private void summonDefender(Level level, Player player, ItemStack stack, InteractionHand hand) {
+        java.util.List<SmallPenangEntity> activeDefenders = level.getEntitiesOfClass(SmallPenangEntity.class,
+                player.getBoundingBox().inflate(64.0), entity -> entity.isAlive() && entity.isOwnedBy(player));
+        if (activeDefenders.size() >= MAX_COMPANIONS) {
+            player.displayClientMessage(net.minecraft.network.chat.Component.literal("All 3 pencil defenders are already active."), true);
+            return;
+        }
+
+        boolean[] usedSlots = new boolean[MAX_COMPANIONS];
+        for (SmallPenangEntity activeDefender : activeDefenders) {
+            usedSlots[activeDefender.getOrbitSlot()] = true;
+        }
+        int freeSlot = 0;
+        while (freeSlot < MAX_COMPANIONS && usedSlots[freeSlot]) freeSlot++;
+
+        SmallPenangEntity defender = ButcherMod.SMALL_PENANG.get().create(level);
+        if (defender == null) return;
+        defender.setDefenderOwner(player, freeSlot);
+        defender.moveTo(player.getX(), player.getY() + 1.2, player.getZ(), player.getYRot(), 0);
+        if (level.addFreshEntity(defender)) {
+            level.playSound(null, player.blockPosition(), SoundEvents.WOOD_PLACE,
+                    SoundSource.PLAYERS, 0.9F, 1.35F);
+            stack.hurtAndBreak(1, player, p -> p.broadcastBreakEvent(hand));
+        }
     }
 }

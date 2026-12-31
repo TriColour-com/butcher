@@ -23,7 +23,7 @@ public class SmallPenangRenderer extends MobRenderer<SmallPenangEntity, SmallPen
 
     @Override
     protected void scale(SmallPenangEntity entity, PoseStack pose, float partialTick) {
-        pose.scale(0.40F, 0.40F, 0.40F);
+        pose.scale(0.30F, 0.30F, 0.30F);
     }
 
     @Override

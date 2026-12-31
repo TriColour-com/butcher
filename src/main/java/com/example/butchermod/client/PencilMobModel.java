@@ -110,28 +110,32 @@ public abstract class PencilMobModel<T extends Mob> extends EntityModel<T> {
 
         if (entity instanceof PenangEntity pencil) {
             applyPencilAction(pencil, ageInTicks);
-            boolean pulling = pencil.isHarpoonOut()
-                    || pencil.getState() == ButcherEntity.AIMING
-                    || pencil.getState() == ButcherEntity.REELING;
-            eraserCap.visible = pulling;
-            redLoop.visible = !pencil.isHarpoonOut();
-        } else {
-            // The planted defender copies keep their eraser visible and wobble in place.
+            // The large pencil always wears its eraser on top; it wobbles more while pulling.
             eraserCap.visible = true;
             redLoop.visible = true;
-            float idleWobble = Mth.sin(ageInTicks * 0.12F) * 0.025F;
-            body.zRot += idleWobble;
-            rightArm.zRot += idleWobble * 0.6F;
-            leftArm.zRot -= idleWobble * 0.6F;
+        } else {
+            // Small defenders hover and spin. They have no legs, eraser or red pull-loop.
+            eraserCap.visible = false;
+            redLoop.visible = false;
+            rightLeg.visible = false;
+            leftLeg.visible = false;
+            float hover = Mth.sin(ageInTicks * 0.18F) * 0.045F;
+            body.yRot = ageInTicks * 0.20F;
+            body.zRot = hover;
+            rightArm.zRot = Mth.sin(ageInTicks * 0.30F) * 0.10F;
+            leftArm.zRot = -Mth.sin(ageInTicks * 0.30F) * 0.10F;
+            rightArm.xRot = -0.22F + Mth.sin(ageInTicks * 0.24F) * 0.12F;
+            leftArm.xRot = -0.22F - Mth.sin(ageInTicks * 0.24F) * 0.12F;
             if (entity.getTarget() != null) {
-                rightArm.xRot = -0.25F;
-                leftArm.xRot = -0.25F;
+                rightArm.xRot = -0.85F;
+                leftArm.xRot = -0.85F;
             }
             if (attackTime > 0.0F) {
-                float strike = Mth.sin(attackTime * Mth.PI);
-                rightArm.xRot = -0.55F - strike * 1.15F;
-                rightForearm.xRot = -0.20F - strike * 0.70F;
-                body.zRot += strike * 0.055F;
+                float throwSwing = Mth.sin(attackTime * Mth.PI);
+                // The Blockbench chalk prop is attached to the defender's left hand.
+                leftArm.xRot = -0.70F - throwSwing * 0.95F;
+                leftForearm.xRot = -0.20F - throwSwing * 0.80F;
+                body.zRot += throwSwing * 0.08F;
             }
         }
     }
@@ -200,7 +204,10 @@ public abstract class PencilMobModel<T extends Mob> extends EntityModel<T> {
     public void renderToBuffer(PoseStack pose, VertexConsumer consumer, int packedLight, int packedOverlay,
                                float red, float green, float blue, float alpha) {
         pose.pushPose();
-        // Blockbench's model baseline is at y=0; the Minecraft model baseline is y=24 pixels.
+        // The Blockbench face is on its -Z side. Flip it to Minecraft's mob-forward (+Z) side;
+        // this also puts both arms in front of the pencil instead of behind its shaft.
+        pose.mulPose(Axis.YP.rotationDegrees(180.0F));
+        // Blockbench's model baseline is at y=0; the Minecraft model baseline is at y=24 pixels.
         pose.translate(0, GEOMETRY.rootOffsetY * PIXEL, 0);
         renderBone(root, pose, consumer, packedLight, packedOverlay, red, green, blue, alpha);
         pose.popPose();

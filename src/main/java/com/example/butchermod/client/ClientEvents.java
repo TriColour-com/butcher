@@ -1,6 +1,7 @@
 package com.example.butchermod.client;
 
 import com.example.butchermod.ButcherMod;
+import com.example.butchermod.ChalkProjectile;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.Input;
 import net.minecraft.world.entity.player.Player;
@@ -21,6 +22,8 @@ public final class ClientEvents {
             event.registerEntityRenderer(ButcherMod.HARPOON.get(), HarpoonRenderer::new);
             event.registerEntityRenderer(ButcherMod.PENANG.get(), PenangRenderer::new);
             event.registerEntityRenderer(ButcherMod.SMALL_PENANG.get(), SmallPenangRenderer::new);
+            event.registerEntityRenderer(ButcherMod.CHALK_PROJECTILE.get(),
+                    context -> new net.minecraft.client.renderer.entity.ThrownItemRenderer<ChalkProjectile>(context));
         }
 
         @SubscribeEvent
