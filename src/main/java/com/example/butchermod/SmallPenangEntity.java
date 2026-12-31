@@ -79,6 +79,25 @@ public class SmallPenangEntity extends PathfinderMob {
         return entityData.get(ORBIT_SLOT);
     }
 
+    /** Texture index into the nine-expression pencil face atlas. */
+    public int getMoodIndex() {
+        if (hurtTime > 0) return 8;
+
+        // CHALK_ATTACK_TICK is synchronized, so the face changes on both client and server
+        // in step with the wind-up/release/recovery animation.
+        int start = entityData.get(CHALK_ATTACK_TICK);
+        if (start != NO_ATTACK_TICK) {
+            float elapsed = Math.max(0.0F, tickCount - start);
+            float progress = elapsed / CHALK_ANIMATION_TICKS;
+            if (progress < 0.38F) return 0; // focused wind-up
+            if (progress < 0.68F) return 3; // release
+            return 5;                       // follow-through and recovery
+        }
+
+        // A quiet idle expression alternates occasionally rather than flickering every tick.
+        return (tickCount / 100) % 2 == 0 ? 1 : 2;
+    }
+
     /** Returns 0..1 for the complete wind-up, release, follow-through and recovery. */
     public float getChalkAttackProgress(float ageInTicks) {
         int start = entityData.get(CHALK_ATTACK_TICK);
@@ -305,7 +324,7 @@ public class SmallPenangEntity extends PathfinderMob {
     }
 
     @Override
-    protected int getAmbientSoundInterval() {
+    public int getAmbientSoundInterval() {
         return 115;
     }
 

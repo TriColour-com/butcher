@@ -482,7 +482,7 @@ public class PenangEntity extends ButcherEntity {
     }
 
     @Override
-    protected int getAmbientSoundInterval() {
+    public int getAmbientSoundInterval() {
         return 90;
     }
 

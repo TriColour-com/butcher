@@ -96,3 +96,7 @@ The forced Tic-Tac-Toe finale now has a clear PLAYER X vs PENCIL O layout, anima
 
 ## Penang finale audio and turn-flow polish (1.10.3)
 The Tic-Tac-Toe screen now presents the sides distinctly (PLAYER X vs PENANG O) and sends X and O as separate server updates. After the player's X is confirmed, Penang waits 0.6 seconds before placing O; the player's 3-second timer remains paused during this response and resumes only after O. The thinking sound is delayed briefly so it does not overlap the player's mark sound. Added a custom 23.88-second seamless original loop with gentle fade-in/out and louder, separate sound cues for the player mark, Penang mark, thinking, countdown and results. The normal world music is stopped while the challenge is open and is not layered over the finale score.
+
+
+## Build fixes (1.10.4)
+The two pencil ambient-sound interval overrides now use the public visibility required by Minecraft 1.20.1. Restored the small defender mood index used by its renderer; face expressions follow the synchronized chalk attack phases and damage state.
